@@ -10,8 +10,9 @@ export const MOVEMENT_INFO = {
   bounce: ['Bouncing ball', 'Moves diagonally and bounces off solid tiles (and the world edges with "Stay inside the world").'],
   patrolH: ['Patrol left/right', 'Walks horizontally and turns around at walls. With gravity it walks on the ground and falls off ledges.'],
   patrolV: ['Patrol up/down', 'Moves vertically and turns around at walls.'],
-  chase: ['Chase the player', 'Moves toward the object flagged as "Player".'],
+  chase: ['Chase the player', 'Moves toward the object flagged as "Player". Without gravity it flies straight at the player; with gravity it runs along the ground.'],
   linear: ['Bullet / straight line', 'Moves straight in its direction. Destroyed when it hits a wall or leaves the world.'],
+  heli: ['Helicopter (player)', 'Flies with the D-pad in 8 directions and sinks slowly when up/down are released, so it settles on the ground. Always faces left or right, so "same direction" shots go forward.'],
 };
 const DIRS = [[0, 'Right'], [1, 'Left'], [2, 'Up'], [3, 'Down']];
 const FLAG_INFO = [
@@ -92,7 +93,7 @@ export function render(main, app) {
   raf = requestAnimationFrame(loop);
 
   const mv = o.movement || 'static';
-  const showSpeed = mv !== 'static', showGrav = mv === 'platform' || mv === 'patrolH', showJump = mv === 'platform', showDir = ['bounce', 'patrolH', 'patrolV', 'linear'].includes(mv);
+  const showSpeed = mv !== 'static', showGrav = ['platform', 'patrolH', 'chase', 'heli'].includes(mv), showJump = mv === 'platform', showDir = ['bounce', 'patrolH', 'patrolV', 'linear'].includes(mv);
   const size = p.images.find((x) => x.id === o.frames[0])?.w || 16;
   const hb = o.hitbox || null;
 
@@ -111,8 +112,8 @@ export function render(main, app) {
       h('div', { class: 'msg msg-info small' }, MOVEMENT_INFO[mv]?.[1]),
       h('div', { class: 'form-grid' },
         showSpeed ? field('Speed (pixels per frame)', numberInput(o.speed, (v) => set(() => { o.speed = v; }), { min: 0, max: 16, step: 0.125 })) : null,
-        showGrav ? field('Gravity (per frame²)', numberInput(o.gravity, (v) => set(() => { o.gravity = v; }), { min: 0, max: 4, step: 0.0625 }), mv === 'patrolH' ? '0 = flying patrol' : null) : null,
-        showGrav ? field('Max fall speed', numberInput(o.maxFall, (v) => set(() => { o.maxFall = v; }), { min: 0, max: 16, step: 0.25 })) : null,
+        showGrav ? field('Gravity (per frame²)', numberInput(o.gravity, (v) => set(() => { o.gravity = v; }), { min: 0, max: 4, step: 0.0625 }), { patrolH: '0 = flying patrol', chase: '0 = flies; more = runs on the ground', heli: 'Sink speed when up/down are released' }[mv] || null) : null,
+        showGrav && mv !== 'heli' ? field('Max fall speed', numberInput(o.maxFall, (v) => set(() => { o.maxFall = v; }), { min: 0, max: 16, step: 0.25 })) : null,
         showJump ? field('Jump strength', numberInput(o.jump, (v) => set(() => { o.jump = v; }), { min: 0, max: 16, step: 0.25 }), 'Start speed upwards when jumping.') : null,
         showDir ? field('Start direction', select(DIRS, o.dir | 0, (v) => set(() => { o.dir = +v; }))) : null),
       h('h5', {}, 'Options'),

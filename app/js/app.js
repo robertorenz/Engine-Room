@@ -247,7 +247,13 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   const hv = location.hash.slice(1);
   if (VIEWS.some((v) => v.id === hv)) app.view = hv;
   let loaded = false;
-  try {
+  const askSample = new URLSearchParams(location.search).get('sample');   // e.g. ?sample=rotor
+  if (askSample && SAMPLES.some((x) => x.id === askSample)) {
+    app.setProject(sampleById(askSample).make()); loaded = true;
+    if (!VIEWS.some((v) => v.id === hv)) app.view = 'scene';
+    app.render();
+  }
+  if (!loaded) try {
     const saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
     if (saved?.project) { app.setProject(saved.project, saved.fileName || null); loaded = true; }
   } catch { /* ignore */ }

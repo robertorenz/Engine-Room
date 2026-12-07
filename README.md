@@ -30,6 +30,24 @@ node tools/build-rom.mjs --sample build/sample.pce          # the built-in sampl
 node tools/build-rom.mjs projects/MyGame.pcem.json out.pce   # any saved project
 ```
 
+## Sample games
+
+Three complete games are built in (**Open → Sample games**, or open `http://localhost:8642/?sample=<id>`).
+Each one is an ordinary project, so you can study its events and change anything.
+
+| id | Game | What it shows |
+|---|---|---|
+| `coin` | **Coin Quest**: two-level platformer | platform movement, scrolling, shooting, coins, lives, music |
+| `fuse` | **Fuse Runner**: maze game with bombs (title, 3 mazes, victory screen) | grid alignment, breakable background tiles, bomb fuses with object values, four-way flames, chain reactions, randomly wandering enemies |
+| `rotor` | **Rotor Rescue**: helicopter rescue (title, 3 missions, ending) | Helicopter movement, prisoners that run to the landed helicopter (an invisible "beacon" object with a big collision box), unloading on the helipad, tanks that turn at marker tiles, homing drones |
+
+Controls: D-pad to move, **I** = fire / drop bomb, **II** = drop bomb (Rotor Rescue), **RUN** = start.
+In Rotor Rescue the top bar shows score · passengers on board · prisoners rescued · lives.
+
+```bash
+node tools/build-rom.mjs --sample=fuse build/fuse.pce    # build any sample from the command line
+```
+
 ## The editor
 
 | Page | What it does |
@@ -50,7 +68,8 @@ Projects are saved to `projects/*.pcem.json` (Ctrl+S) and auto-saved in the brow
 ### Movements
 
 Static · Eight directions (player) · Platform (player: D-pad + button I jumps, variable jump height) ·
-Bouncing ball · Patrol left/right (with optional gravity) · Patrol up/down · Chase the player · Bullet / straight line.
+Helicopter (player: 8 directions, sinks and lands when released) · Bouncing ball · Patrol left/right (with optional gravity) ·
+Patrol up/down · Chase the player (flies, or runs along the ground with gravity) · Bullet / straight line.
 
 Options per object: collides with solid tiles, stay inside the world, destroy when leaving the world,
 player, camera follows, mirror when facing left, priority over the background, always animate.
@@ -64,7 +83,8 @@ Every non-iterating condition can be negated.
 
 **Actions**: destroy · create (relative to an object, mirrored automatically for "same direction" shots) ·
 set horizontal/vertical speed · reverse · stop · jump · set direction · set position · move by ·
-set/add object value · add/subtract/set counter · play sound · play music · stop music · next scene · restart scene · go to scene.
+set/add object value · align object to a grid · break background tiles under an object · add/subtract/set counter ·
+play sound · play music · stop music · next scene · restart scene · go to scene.
 
 Each scene can start a song, keep the current music, or go silent (Scene Editor → *Music when the scene starts*).
 
@@ -118,7 +138,8 @@ set CC65_HOME=C:\path\to\cc65     # or install cc65 to the default location
 npm run engine                     # builds engine/engine.bin (and engine-test.bin)
 ```
 
-`engine-test.bin` replaces the joypad with a scripted input sequence. Use it for automated testing:
+`engine-test.bin` replaces the joypad with a scripted input sequence
+(`node engine/build.mjs --script my-input.inc` builds one with your own `.byte frames, buttons` list). Use it for automated testing:
 `node tools/build-rom.mjs --sample build/test.pce --engine engine/engine-test.bin`.
 
 ## Project layout

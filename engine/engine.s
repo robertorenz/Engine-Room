@@ -108,7 +108,8 @@ MV_PATH     = 4
 MV_PATV     = 5
 MV_CHASE    = 6
 MV_LINEAR   = 7
-NMOVES      = 8
+MV_HELI     = 8
+NMOVES      = 9
 
 ; joypad bits
 PAD_I       = $01
@@ -1086,6 +1087,7 @@ update_one:
 move_tab:
         .word mv_static-1, mv_eight-1, mv_platform-1, mv_bounce-1
         .word mv_path-1, mv_patv-1, mv_chase-1, mv_linear-1
+        .word mv_heli-1
 
 mv_static:
         rts
@@ -1210,8 +1212,52 @@ mv_patv:
         jsr neg_vy
 @d:     rts
 
-mv_chase:
+; helicopter: D-pad in 8 directions, sinks at GRAV px/frame when up/down are released
+; (so it settles on the ground and "lands"); facing stays left/right
+mv_heli:
         stz o_vxl,x
+        stz o_vxh,x
+        lda pad
+        and #PAD_LEFT
+        beq @r
+        jsr vx_neg
+        lda #1
+        sta o_face,x
+        sta o_dir,x
+        bra @v
+@r:     lda pad
+        and #PAD_RIGHT
+        beq @v
+        jsr vx_pos
+        stz o_face,x
+        stz o_dir,x
+@v:     lda pad
+        and #PAD_UP
+        beq @dn
+        jsr vy_neg
+        bra @mv
+@dn:    lda pad
+        and #PAD_DOWN
+        beq @sink
+        jsr vy_pos
+        bra @mv
+@sink:  ldy #T_GRAV
+        lda (tp),y
+        sta o_vyl,x
+        iny
+        lda (tp),y
+        sta o_vyh,x
+@mv:    jsr move_x
+        jmp move_y
+
+mv_chase:
+        ldy #T_GRAV             ; with gravity: run along the ground toward the player
+        lda (tp),y
+        iny
+        ora (tp),y
+        beq @fly
+        jmp mv_gchase
+@fly:   stz o_vxl,x
         stz o_vxh,x
         stz o_vyl,x
         stz o_vyh,x
@@ -1265,6 +1311,39 @@ mv_chase:
 @u2:    jsr vy_neg
 @mv:    jsr move_x
         jmp move_y
+
+mv_gchase:
+        stz o_vxl,x
+        stz o_vxh,x
+        ldy player
+        cpy #$FF
+        beq @fall
+        sec
+        lda o_xl,y
+        sbc o_xl,x
+        sta t0
+        lda o_xh,y
+        sbc o_xh,x
+        bmi @left
+        bne @right
+        lda t0
+        cmp #4
+        bcc @fall
+@right: jsr vx_pos
+        stz o_face,x
+        bra @fall
+@left:  cmp #$FF
+        bne @l2
+        lda t0
+        cmp #$FC
+        bcs @fall
+@l2:    jsr vx_neg
+        lda #1
+        sta o_face,x
+@fall:  jsr apply_gravity
+        jsr move_y
+        jsr land
+        jmp move_x
 
 mv_linear:
         jsr move_x

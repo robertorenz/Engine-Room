@@ -8,7 +8,7 @@
 //   banks 2-4   data image ($6000-$BFFF) - header, palettes, types, scenes, events...
 //   banks 5..   graphics and map banks, paged in at $C000
 
-export const MOVES = ['static', 'eight', 'platform', 'bounce', 'patrolH', 'patrolV', 'chase', 'linear'];
+export const MOVES = ['static', 'eight', 'platform', 'bounce', 'patrolH', 'patrolV', 'chase', 'linear', 'heli'];
 export const WAVES = ['square', 'saw', 'triangle', 'noise'];
 export const BUTTONS = { I: 0x01, II: 0x02, SELECT: 0x04, RUN: 0x08, UP: 0x10, RIGHT: 0x20, DOWN: 0x40, LEFT: 0x80 };
 export const TILE_FLAGS = { solid: 0x01, platform: 0x02, hazard: 0x04, goal: 0x08, user1: 0x10, user2: 0x20, user3: 0x40, user4: 0x80 };
@@ -398,14 +398,17 @@ export function encodeEvent(ev, ctx, where = 'event') {
     return ctx.typeIndex.get(id);
   };
   // which object types map to the selected instances A / B
-  let selA = null, selB = null;
+  // Without an iterator, the first on-ground / hit-wall / value condition selects the matching
+  // instance (the engine stores it as A); it must be encoded with its type, later references as A.
+  let selA = null, selB = null, firstTargeted = null;
   const it = iters[0];
   if (it) {
     if (it.type === 'collide') { selA = it.a; selB = it.b; } else selA = it.obj;
   } else {
-    const firstTargeted = conds.find((c) => ['onGround', 'hitWall', 'value'].includes(c.type));
+    firstTargeted = conds.find((c) => ['onGround', 'hitWall', 'value'].includes(c.type)) || null;
     if (firstTargeted) selA = firstTargeted.obj;
   }
+  const condRef = (c, label) => (c !== firstTargeted && c.obj === selA ? TGT_A : c !== firstTargeted && c.obj === selB ? TGT_B : T(c.obj, label));
   const target = (id) => {
     if (id === selA) return TGT_A;
     if (id === selB) return TGT_B;
@@ -428,8 +431,8 @@ export function encodeEvent(ev, ctx, where = 'event') {
       case 'count': out.push(T(c.obj, 'count'), OPS[c.op] ?? 0, clamp(c.value, 0, 255)); break;
       case 'start': break;
       case 'random': out.push(clamp((c.percent ?? 50) * 2.56, 0, 255)); break;
-      case 'onGround': case 'hitWall': out.push(c.obj === selA ? TGT_A : T(c.obj, c.type)); break;
-      case 'value': out.push(c.obj === selA ? TGT_A : (c.obj === selB ? TGT_B : T(c.obj, 'value')), OPS[c.op] ?? 0, u8(c.value)); break;
+      case 'onGround': case 'hitWall': out.push(condRef(c, c.type)); break;
+      case 'value': out.push(condRef(c, 'value'), OPS[c.op] ?? 0, u8(c.value)); break;
     }
   }
   out.push(0);
