@@ -1,0 +1,13 @@
+{
+  "name": "pce-maker",
+  "version": "0.1.0",
+  "description": "A Multimedia Fusion style game maker for the PC Engine / TurboGrafx-16",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "engine": "node engine/build.mjs",
+    "sample": "node tools/build-rom.mjs --sample build/sample.pce"
+  },
+  "engines": { "node": ">=18" }
+}
