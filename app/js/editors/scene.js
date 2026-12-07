@@ -67,6 +67,7 @@ export function render(main, app) {
         h('div', { class: 'form-grid' },
           field('Width (tiles)', numberInput(s.width, (v) => { app.checkpoint(); s.width = v; app.changed(); redraw(); }, { min: 32, max: LIMITS.mapW }), `${s.width * 8} px`),
           field('Height (tiles)', numberInput(s.height, (v) => { app.checkpoint(); s.height = v; app.changed(); redraw(); }, { min: 30, max: LIMITS.mapH }), `${s.height * 8} px`)),
+        field('Music when the scene starts', select([['keep', 'Keep playing the current music'], ['stop', 'Silence'], ...(p.songs || []).map((x) => [x.id, '♪ ' + x.name])], s.music ?? 'keep', (v) => { app.checkpoint(); s.music = v; app.changed(); })),
         checkbox('Hide the HUD in this scene', s.hideHud, (on) => { app.checkpoint(); s.hideHud = on; app.changed(); }),
         button('Edit this scene\'s events', () => { app.sel.eventScope = s.id; app.show('events'); }, 'small')),
       h('div', { class: 'panel-head' }, h('h4', {}, 'View')),

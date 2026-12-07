@@ -1,5 +1,5 @@
 // PCE Maker - built-in sample project: a small two-level platformer.
-import { newProject, newTile, newImage, newObject, newScene, newSound } from './model.js';
+import { newProject, newTile, newImage, newObject, newScene, newSound, newInstrument, newSong, WAVE_PRESETS, ENV_PRESETS } from './model.js';
 
 const art = (rows, size) => {
   const px = new Array(size * size).fill(0);
@@ -68,6 +68,54 @@ export function sampleProject() {
   const sWin = Object.assign(newSound('Level clear'), { wave: 'triangle', volume: 30, period: 260, delta: -5, length: 40 });
   p.sounds = [sCoin, sShoot, sHit, sHurt, sWin];
 
+
+  // ---------------------------------------------------------------- music
+  const inst = (name, kind, env, extra = {}) => Object.assign(newInstrument(name, kind), { env: [...env] }, extra);
+  p.instruments = [
+    inst('Lead', 'pulse25', ENV_PRESETS.pluck),
+    inst('Arp', 'square', [20, 18, 16, 14, 12, 11, 10]),
+    inst('Bass', 'triangle', [31, 31, 30, 29, 28, 27, 26]),
+    inst('Kick', 'sine', ENV_PRESETS.drum, { sweep: 24 }),
+    inst('Snare', 'square', [30, 24, 18, 12, 7, 2, 0], { noise: true, noisePitch: 24 }),
+    inst('Hat', 'square', ENV_PRESETS.hat, { noise: true, noisePitch: 30 }),
+  ];
+  const NOTES = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+  const seq = (text, ins) => text.trim().split(/\s+/).map((t) => {
+    if (t === '.') return null;
+    if (t === '-') return 'off';
+    const m = /^([A-G]#?)(\d)$/.exec(t);
+    return [NOTES[m[1]] + (Number(m[2]) - 1) * 12, ins];
+  });
+  const bars = (...b) => b.join(' ');
+  const arp = (a, b, c) => `${a} . ${c} . ${b} . ${c} . ${a} . ${c} . ${b} . ${c} .`;
+  const bass = (r, f) => `${r} . . . ${f} . . . ${r} . . . ${f} . ${r} .`;
+  const drums = 'C3 . . . . . . . C3 . . . . . C3 .';
+  const perc = '. . G4 . C4 . G4 . . . G4 . C4 . G4 G4';
+  const percIns = (cells) => cells.map((c) => (Array.isArray(c) ? [c[0], c[0] === 43 ? 5 : 4] : c));
+  const pattern = (name, lead, ch2, ch3) => ({
+    id: 'pat_' + name.replace(/\s/g, ''), name,
+    ch: [seq(lead, 0), seq(ch2, 1), seq(ch3, 2), seq(bars(drums, drums), 3), percIns(seq(bars(perc, perc), 4))],
+  });
+  const theme = newSong('Coin Quest Theme');
+  theme.tempo = 7;
+  theme.patterns = [
+    pattern('A1',
+      bars('E5 . G5 . C6 . . . G5 . E5 . G5 . A5 .', 'A5 . . . G5 . E5 . C5 . D5 . E5 . - .'),
+      bars(arp('C4', 'E4', 'G4'), arp('A3', 'C4', 'E4')), bars(bass('C3', 'G2'), bass('A2', 'E2'))),
+    pattern('A2',
+      bars('F5 . A5 . C6 . A5 . F5 . . . G5 . A5 .', 'B5 . . . A5 . G5 . D5 . . . G5 . - .'),
+      bars(arp('F3', 'A3', 'C4'), arp('G3', 'B3', 'D4')), bars(bass('F2', 'C3'), bass('G2', 'D3'))),
+    pattern('B1',
+      bars('E5 . G5 . C6 . D6 . E6 . . . D6 . C6 .', 'A5 . . . B5 . C6 . E5 . . . A5 . - .'),
+      bars(arp('C4', 'E4', 'G4'), arp('A3', 'C4', 'E4')), bars(bass('C3', 'G2'), bass('A2', 'E2'))),
+    pattern('B2',
+      bars('F5 . A5 . C6 . F6 . E6 . D6 . C6 . A5 .', 'B5 . D6 . G5 . B5 . C6 . . . . . - .'),
+      bars(arp('F3', 'A3', 'C4'), arp('G3', 'B3', 'D4')), bars(bass('F2', 'C3'), bass('G2', 'G2'))),
+  ];
+  theme.order = [0, 1, 2, 3];
+  theme.loop = 0;
+  p.songs = [theme];
+
   // ---------------------------------------------------------------- scenes
   const level = (name, layout) => {
     const s = newScene(name);
@@ -114,6 +162,7 @@ export function sampleProject() {
     slimes: [20, 35, 50, 58],
   });
   p.scenes = [l1, l2];
+  l1.music = theme.id;
   p.startScene = l1.id;
 
   // ---------------------------------------------------------------- global events

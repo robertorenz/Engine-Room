@@ -22,11 +22,11 @@ export const COND = {
 export const ACT = {
   destroy: 1, create: 2, setVX: 3, setVY: 4, reverseX: 5, reverseY: 6, stop: 7, jump: 8,
   setPos: 9, moveBy: 10, setValue: 11, addValue: 12, setDir: 13, addCounter: 14, subCounter: 15,
-  setCounter: 16, gotoScene: 17, nextScene: 18, restartScene: 19, playSound: 20,
+  setCounter: 16, gotoScene: 17, nextScene: 18, restartScene: 19, playSound: 20, playMusic: 21, stopMusic: 22,
 };
 const ITERATORS = new Set(['collide', 'each', 'outside', 'touchTile']);
 
-export const LIMITS = { types: 64, scenes: 32, tiles: 256, sounds: 32, spriteCells: 242, mapW: 64, mapH: 64, objects: 32 };
+export const LIMITS = { types: 64, scenes: 32, tiles: 256, sounds: 32, spriteCells: 242, mapW: 64, mapH: 64, objects: 32, songs: 32, instruments: 16, musicChannels: 5, noiseChannel: 4 };
 const DATA_BASE = 0x6000, DATA_SIZE = 0x6000, WIN = 0xC000, FIRST_BLOB_BANK = 5;
 const TGT_A = 0xFE, TGT_B = 0xFD, TGT_NONE = 0xFF;
 
@@ -119,6 +119,10 @@ function build(p, engine, warnings) {
   const typeIndex = new Map(objects.map((o, i) => [o.id, i]));
   const sceneIndex = new Map(scenes.map((s, i) => [s.id, i]));
   const soundIndex = new Map((p.sounds || []).map((s, i) => [s.id, i]));
+  const songs = p.songs || [], instruments = p.instruments || [];
+  if (songs.length > LIMITS.songs) fail(`Too many songs (${songs.length}/${LIMITS.songs}).`);
+  if (instruments.length > LIMITS.instruments) fail(`Too many instruments (${instruments.length}/${LIMITS.instruments}).`);
+  const songIndex = new Map(songs.map((s, i) => [s.id, i]));
   const imageById = new Map(images.map((im) => [im.id, im]));
 
   // ---- sprite VRAM allocation: images used by objects; 32x32 first (aligned to 4 cells)
@@ -174,6 +178,24 @@ function build(p, engine, warnings) {
     sceneBank.push(FIRST_BLOB_BANK + banks.length - 1);
   }
 
+  // ---- music: songs packed into blob banks (each song must fit in one 8 KB bank)
+  const songLoc = [];
+  let mBank = null, mOff = 8192;
+  songs.forEach((song, i) => {
+    let bytes;
+    try { bytes = encodeSong(song, WIN, instruments.length); } catch (e) { if (e instanceof BuildError) fail(`Song "${song.name}": ${e.message}`); throw e; }
+    if (bytes.length > 8192) fail(`Song "${song.name}" needs ${bytes.length} bytes; a song can use at most 8192.`);
+    if (mOff + bytes.length > 8192) { mBank = new Uint8Array(8192).fill(0xFF); banks.push(mBank); mOff = 0; mBank.no = FIRST_BLOB_BANK + banks.length - 1; }
+    bytes = encodeSong(song, WIN + mOff, instruments.length);
+    mBank.set(bytes, mOff);
+    songLoc.push({ bank: mBank.no, addr: WIN + mOff });
+    mOff += bytes.length;
+    for (const pat of song.patterns || []) (pat.ch || []).forEach((col, c) => {
+      if (c === LIMITS.noiseChannel) return;
+      if ((col || []).some((cell) => Array.isArray(cell) && instruments[cell[1]]?.noise)) warnings.push(`Song "${song.name}": noise instruments only sound on channel 5; channel ${c + 1} plays them as tones.`);
+    });
+  });
+
   // ---- timers (one slot per distinct "every N frames")
   const timerSlots = [];
   const timerSlot = (n) => {
@@ -195,6 +217,7 @@ function build(p, engine, warnings) {
   W.ptr('pal'); W.ptr('vlist'); W.ptr('types'); W.ptr('scenes'); W.ptr('tflags');
   W.ptr('gev'); W.ptr('sfx'); W.ptr('timers'); W.ptr('hud'); W.ptr('ctrinit');
   W.u16(0x200 + digitCell0 * 2);
+  W.ptr('music');
   while (W.pos < 32) W.u8(0);
 
   // palettes: 16 BG + 16 sprite, 16 colours each
@@ -246,7 +269,7 @@ function build(p, engine, warnings) {
   });
 
   // events
-  const ctx = { typeIndex, sceneIndex, soundIndex, timerSlot, warnings };
+  const ctx = { typeIndex, sceneIndex, soundIndex, songIndex, timerSlot, warnings };
   L.gev = W.addr;
   writeEvents(W, p.globalEvents || [], ctx, 'Global events');
   const sceneEvLabels = [];
@@ -296,6 +319,32 @@ function build(p, engine, warnings) {
   L.ctrinit = W.addr;
   for (let i = 0; i < 8; i++) W.u16(s16(p.counters?.[i]?.initial ?? 0));
 
+  // music: instruments (16 bytes), their waves and envelopes, scene music table, song table
+  instruments.forEach((ins, i) => {
+    L['iw' + i] = W.addr;
+    const wave = ins.wave || [];
+    for (let k = 0; k < 32; k++) W.u8(clamp(wave[k] ?? 16, 0, 31));
+    L['ie' + i] = W.addr;
+    const env = (ins.env && ins.env.length ? ins.env : [31]).slice(0, 64);
+    for (const v of env) W.u8(clamp(v, 0, 31));
+  });
+  L.instr = W.addr;
+  instruments.forEach((ins, i) => {
+    const sw = s16(ins.sweep ?? 0);
+    W.u8(ins.noise ? 1 : 0); W.u8(clamp(ins.noisePitch ?? 28, 0, 31));
+    W.u16(sw); W.u8(Math.min(64, (ins.env || [31]).length || 1));
+    W.ptr('ie' + i); W.ptr('iw' + i);
+    W.bytes(new Uint8Array(7));
+  });
+  L.scmus = W.addr;
+  for (const s of scenes) {
+    const m = s.music ?? 'keep';
+    W.u8(m === 'keep' ? 0xFF : m === 'stop' ? 0xFE : (songIndex.has(m) ? songIndex.get(m) : 0xFF));
+  }
+  L.music = W.addr;
+  W.ptr('instr'); W.ptr('scmus'); W.u8(songs.length);
+  for (const loc of songLoc) { W.u8(loc.bank); W.u16(loc.addr); }
+
   L.vlist = W.addr;
   for (const v of vlist) { W.u8(v.bank); W.u16(v.src); W.u16(v.vram); W.u16(v.len); }
   W.u8(0);
@@ -316,7 +365,7 @@ function build(p, engine, warnings) {
     rom,
     report: {
       romKB: rom.length / 1024, dataBytes: W.pos, dataLimit: DATA_SIZE, spriteCells: cells.length - 10,
-      tiles: tiles.length, banks: totalBanks, scenes: scenes.length, types: objects.length, timers: timerSlots.length,
+      tiles: tiles.length, songs: songs.length, banks: totalBanks, scenes: scenes.length, types: objects.length, timers: timerSlots.length,
     },
   };
 }
@@ -411,9 +460,66 @@ export function encodeEvent(ev, ctx, where = 'event') {
         if (!ctx.soundIndex.has(a.sound)) fail(`${where}: "play sound" refers to a missing sound.`);
         out.push(ctx.soundIndex.get(a.sound)); break;
       }
+      case 'playMusic': {
+        if (!ctx.songIndex?.has(a.song)) fail(`${where}: "play music" refers to a missing song.`);
+        out.push(ctx.songIndex.get(a.song)); break;
+      }
+      case 'stopMusic': break;
     }
   }
   out.push(0);
+  return Uint8Array.from(out);
+}
+
+// ------------------------------------------------------------------ music encoding
+// cell: null (empty) | 'off' | [note 0-95, instrument]
+// song: tempo, nOrders, loop ($FF none), orderPtr*n ; pattern: rows, chanPtr*5 ;
+// stream: $01-$60 note+1,len | $61 off,len | $62 rest,len | $70+i instrument | $FF end
+export function encodeChannel(col, rows) {
+  const out = [];
+  let inst = -1, r = 0;
+  const evAt = (k) => { const c = col?.[k]; return c === 'off' || Array.isArray(c); };
+  if (!evAt(0)) { let len = 1; while (len < rows && !evAt(len)) len++; out.push(0x62, len); r = len; }
+  while (r < rows) {
+    const c = col[r];
+    let len = 1; while (r + len < rows && !evAt(r + len)) len++;
+    if (c === 'off') out.push(0x61, len);
+    else {
+      const n = clamp(c[0], 0, 95), i = clamp(c[1] ?? 0, 0, 15);
+      if (i !== inst) { out.push(0x70 + i); inst = i; }
+      out.push(n + 1, len);
+    }
+    r += len;
+  }
+  out.push(0xFF);
+  return out;
+}
+
+export function encodeSong(song, base, nInstr = 16) {
+  const pats = song.patterns || [];
+  const order = (song.order || []).filter((k) => k >= 0 && k < pats.length);
+  if (!order.length) fail('the order list is empty.');
+  if (order.length > 120) fail('the order list is longer than 120 entries.');
+  const rows = clamp(song.rows ?? 32, 1, 255);
+  for (const pat of pats) for (const col of pat.ch || []) for (const c of col || []) {
+    if (Array.isArray(c) && (c[1] | 0) >= nInstr) fail(`a note uses instrument ${(c[1] | 0) + 1}, which does not exist.`);
+  }
+  const out = [clamp(song.tempo ?? 6, 1, 255), order.length, song.loop === undefined || song.loop === null || song.loop < 0 || song.loop >= order.length ? 0xFF : song.loop];
+  const orderPos = out.length;
+  for (let k = 0; k < order.length; k++) out.push(0, 0);
+  const patAddr = [];
+  pats.forEach((pat, pi) => {
+    patAddr[pi] = base + out.length;
+    out.push(rows);
+    const head = out.length;
+    for (let c = 0; c < 5; c++) out.push(0, 0);
+    for (let c = 0; c < 5; c++) {
+      const a = base + out.length;
+      out[head + c * 2] = a & 0xFF; out[head + c * 2 + 1] = a >> 8;
+      out.push(...encodeChannel(pat.ch?.[c] || [], rows));
+    }
+  });
+  order.forEach((k, j) => { out[orderPos + j * 2] = patAddr[k] & 0xFF; out[orderPos + j * 2 + 1] = patAddr[k] >> 8; });
   return Uint8Array.from(out);
 }
 

@@ -45,6 +45,8 @@ export const ACT_DEFS = {
   subCounter: { group: 'Counters', label: 'Subtract from a counter', params: [['counter', 'counter', 'Counter'], ['value', 'num', 'Amount', { min: 0, max: 65535 }]] },
   setCounter: { group: 'Counters', label: 'Set a counter', params: [['counter', 'counter', 'Counter'], ['value', 'num', 'Value', { min: 0, max: 65535 }]] },
   playSound: { group: 'Sound', label: 'Play a sound', params: [['sound', 'sound', 'Sound']] },
+  playMusic: { group: 'Sound', label: 'Play music', params: [['song', 'song', 'Song']] },
+  stopMusic: { group: 'Sound', label: 'Stop the music', params: [] },
   nextScene: { group: 'Scenes', label: 'Go to the next scene', params: [] },
   restartScene: { group: 'Scenes', label: 'Restart this scene', params: [] },
   gotoScene: { group: 'Scenes', label: 'Go to a scene', params: [['scene', 'scene', 'Scene']] },
@@ -60,6 +62,7 @@ export function render(main, app) {
     obj: (id) => p.objects.find((o) => o.id === id)?.name || '⚠ missing object',
     scene: (id) => p.scenes.find((s) => s.id === id)?.name || '⚠ missing scene',
     sound: (id) => p.sounds.find((s) => s.id === id)?.name || '⚠ missing sound',
+    song: (id) => (p.songs || []).find((s) => s.id === id)?.name || '⚠ missing song',
     counter: (i) => p.counters[i]?.name || 'Counter ' + i,
   };
   const ctx = { p, names };
@@ -131,6 +134,7 @@ function buildCtx(p) {
     typeIndex: new Map(p.objects.map((o, i) => [o.id, i])),
     sceneIndex: new Map(p.scenes.map((s, i) => [s.id, i])),
     soundIndex: new Map(p.sounds.map((s, i) => [s.id, i])),
+    songIndex: new Map((p.songs || []).map((s, i) => [s.id, i])),
     timerSlot: () => 0, warnings: [],
   };
 }
@@ -187,6 +191,8 @@ export function describeAct(a, { names }, ev) {
     case 'subCounter': return `Subtract ${a.value} from ${names.counter(a.counter)}`;
     case 'setCounter': return `Set ${names.counter(a.counter)} to ${a.value}`;
     case 'playSound': return `Play sound "${names.sound(a.sound)}"`;
+    case 'playMusic': return `Play music "${names.song(a.song)}"`;
+    case 'stopMusic': return 'Stop the music';
     case 'nextScene': return 'Go to the next scene';
     case 'restartScene': return 'Restart this scene';
     case 'gotoScene': return `Go to scene "${names.scene(a.scene)}"`;
@@ -206,6 +212,7 @@ function defaultsFor(def, p) {
     else if (t === 'counter') o[k] = 0;
     else if (t === 'scene') o[k] = p.scenes[0]?.id;
     else if (t === 'sound') o[k] = p.sounds[0]?.id;
+    else if (t === 'song') o[k] = (p.songs || [])[0]?.id;
     else if (t === 'dir') o[k] = 0;
     else if (t === 'dirmode') o[k] = 'default';
     else if (t === 'num') o[k] = k === 'frames' ? 60 : k === 'percent' ? 50 : ex?.min > 0 ? ex.min : (k === 'value' && def.label.includes('Add') ? 1 : 0);
@@ -249,6 +256,7 @@ function paramInput(t, v, set, p, ex = {}) {
     case 'counter': return select(p.counters.map((c, i) => [i, c.name]), v, (x) => set(+x));
     case 'scene': return select(p.scenes.map((s) => [s.id, s.name]), v, set);
     case 'sound': return p.sounds.length ? select(p.sounds.map((s) => [s.id, s.name]), v, set) : h('span', { class: 'msg msg-warn small' }, 'Create a sound first (Sounds page).');
+    case 'song': return (p.songs || []).length ? select(p.songs.map((s) => [s.id, s.name]), v, set) : h('span', { class: 'msg msg-warn small' }, 'Create a song first (Music page).');
     case 'dir': return select(DIR_OPTS, v, (x) => set(+x));
     case 'dirmode': return select([['default', 'Default direction of the object'], ['same', 'Same direction as the reference object'], ...DIR_OPTS], v, (x) => set(['default', 'same'].includes(x) ? x : +x));
     case 'num': return numberInput(v, set, ex);

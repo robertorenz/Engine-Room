@@ -11,6 +11,7 @@ import * as objects from './editors/objects.js';
 import * as scene from './editors/scene.js';
 import * as events from './editors/events.js';
 import * as sounds from './editors/sounds.js';
+import * as music from './editors/music.js';
 import * as settings from './editors/settings.js';
 
 const VIEWS = [
@@ -21,6 +22,7 @@ const VIEWS = [
   { id: 'sprites', label: 'Sprites', icon: 'image', mod: sprites, hint: 'Sprite images (16x16 / 32x32)' },
   { id: 'tiles', label: 'Tiles', icon: 'rect', mod: tiles, hint: 'Background tiles (8x8)' },
   { id: 'palettes', label: 'Palettes', icon: 'fill', mod: palettes, hint: '32 palettes of 16 colours' },
+  { id: 'music', label: 'Music', icon: 'music', mod: music, hint: 'Songs and instruments (tracker)' },
   { id: 'sounds', label: 'Sounds', icon: 'speaker', mod: sounds, hint: 'PSG sound effects' },
   { id: 'settings', label: 'Settings', icon: 'gear', mod: settings, hint: 'Counters, HUD, emulator' },
 ];
@@ -247,7 +249,7 @@ window.addEventListener('hashchange', () => { const v = location.hash.slice(1); 
   } catch { /* ignore */ }
   if (!loaded) {
     app.setProject(sampleProject());
-    app.view = 'scene';
+    if (!VIEWS.some((v) => v.id === hv)) app.view = 'scene';
     app.render();
     toast('Welcome! The sample game "Coin Quest" is loaded. Press Build & Run to play it.', 'ok', 5000);
   }

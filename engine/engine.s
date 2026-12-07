@@ -56,6 +56,8 @@ H_TIMERS    = 22
 H_HUD       = 24
 H_CTRINIT   = 26
 H_DIGITS    = 28
+H_MUSIC     = 30
+NMUSCH      = 5                 ; music channels 0-4, sound effects on 5
 
 ; object type record (32 bytes)
 T_MOVE      = 0
@@ -202,6 +204,24 @@ sfx_dct:    .res 1
 sfx_noise:  .res 1
 sfx_wave:   .res 1
 dig:        .res 5
+mus_on:     .res 1
+mus_cur:    .res 1
+mus_bank:   .res 1
+mus_save:   .res 1
+mus_tempo:  .res 1
+mus_tick:   .res 1
+mus_ord:    .res 1
+mus_nord:   .res 1
+mus_loop:   .res 1
+mus_row:    .res 1
+mus_plen:   .res 1
+msong:      .res 2
+mptr:       .res 2
+mwp:        .res 2
+iptr:       .res 2
+d_instr:    .res 2
+d_scmus:    .res 2
+d_songs:    .res 2
 auto_cnt:   .res 1
 auto_pad:   .res 1
 auto_pos:   .res 1
@@ -237,6 +257,15 @@ counters_l: .res 8
 counters_h: .res 8
 tcount:     .res 16
 tfired:     .res 16
+m_ptrl:     .res NMUSCH
+m_ptrh:     .res NMUSCH
+m_wait:     .res NMUSCH
+m_inst:     .res NMUSCH
+m_perl:     .res NMUSCH
+m_perh:     .res NMUSCH
+m_envp:     .res NMUSCH
+m_on:       .res NMUSCH
+m_wave:     .res NMUSCH
 cbvec:      .res 2
 itfilt:     .res 2
 blk_op:     .res 1              ; self-built "TIA src,dst,len : RTS"
@@ -302,6 +331,7 @@ reset:
         lda #$A5
         sta rnd+1
 
+        jsr music_init
         jsr load_palettes
         jsr load_vram_list
         jsr init_counters
@@ -317,6 +347,7 @@ main_loop:
         jsr upload_sat
         jsr set_scroll
         jsr sfx_update
+        jsr music_update
         jsr read_pad
         jsr rand
         jsr update_timers
@@ -687,7 +718,16 @@ load_scene:
         inc ptr2+1
 @nx:    dec t7
         bra @sp
-@spd:   lda #1
+@spd:   ldy curscene            ; scene music: $FF keep, $FE stop, else song
+        lda (d_scmus),y
+        cmp #$FF
+        beq @keep
+        cmp #$FE
+        bne @play
+        jsr music_stop
+        bra @keep
+@play:  jsr music_play
+@keep:  lda #1
         sta scene_first
         stz camx
         stz camx+1
@@ -2219,7 +2259,9 @@ play_sfx:
         cmp #3
         beq @noise
         stz sfx_noise
-        stz PSG_CH
+        lda #5
+        sta PSG_CH
+        stz PSG_NOISE
         lda #$40                ; reset waveform write index
         sta PSG_CTRL
         stz PSG_CTRL
@@ -2244,7 +2286,9 @@ play_sfx:
 sfx_write:
         lda sfx_noise
         bne @n
-        stz PSG_CH
+        lda #5
+        sta PSG_CH
+        stz PSG_NOISE
         lda sfx_per
         sta PSG_FL
         lda sfx_per+1
@@ -2268,8 +2312,6 @@ sfx_write:
         rts
 
 sfx_silence:
-        stz PSG_CH
-        stz PSG_CTRL
         lda #5
         sta PSG_CH
         stz PSG_CTRL
@@ -2311,6 +2353,365 @@ wave_tab:
         ; 2 triangle
         .byte  0, 2, 4, 6, 8,10,12,14,16,18,20,22,24,26,28,30
         .byte 31,29,27,25,23,21,19,17,15,13,11, 9, 7, 5, 3, 1
+
+
+; ---------------------------------------------------------------- music
+; Song data lives in its own banks and is paged into the $C000 window only
+; while the player runs (the scene map normally sits there).
+;
+; music block (data area): instrPtr(2) sceneMusicPtr(2) nSongs(1) {bank, addrL, addrH}*
+; song (in bank):  tempo, nOrders, loopOrder($FF = no loop), orderPtr(2)*nOrders
+; pattern:         rows, chanPtr(2)*5
+; channel stream:  $01-$60 note+1, len | $61 off, len | $62 rest, len | $70+i instrument | $FF idle
+; instrument (16): flags(bit0 noise), noisePitch, sweepL, sweepH, envLen, envPtr(2), wavePtr(2)
+
+music_init:
+        LDW ptr, DATA+H_MUSIC
+        ldy #0
+        lda (ptr),y
+        sta d_instr
+        iny
+        lda (ptr),y
+        sta d_instr+1
+        iny
+        lda (ptr),y
+        sta d_scmus
+        iny
+        lda (ptr),y
+        sta d_scmus+1
+        clc
+        lda ptr
+        adc #5
+        sta d_songs
+        lda ptr+1
+        adc #0
+        sta d_songs+1
+        lda #$FF
+        sta mus_cur
+        stz mus_on
+        rts
+
+; A = song number
+music_play:
+        cmp mus_cur
+        bne @new
+        ldx mus_on              ; same song already playing: keep going
+        beq @new
+        rts
+@new:   pha
+        jsr music_stop
+        pla
+        sta mus_cur
+        sta t0
+        asl a
+        clc
+        adc t0
+        tay
+        lda (d_songs),y
+        sta mus_bank
+        iny
+        lda (d_songs),y
+        sta msong
+        iny
+        lda (d_songs),y
+        sta msong+1
+        tma #$40
+        sta mus_save
+        lda mus_bank
+        tam #$40
+        ldy #0
+        lda (msong),y
+        sta mus_tempo
+        iny
+        lda (msong),y
+        sta mus_nord
+        iny
+        lda (msong),y
+        sta mus_loop
+        stz mus_ord
+        jsr mus_load_pattern
+        lda mus_save
+        tam #$40
+        ldx #NMUSCH-1
+@c:     lda #$FF
+        sta m_wave,x
+        stz m_on,x
+        stz m_inst,x
+        dex
+        bpl @c
+        lda #1
+        sta mus_tick
+        sta mus_on
+        rts
+
+music_stop:
+        stz mus_on
+        lda #$FF
+        sta mus_cur
+        ldx #NMUSCH-1
+@l:     stx PSG_CH
+        stz PSG_CTRL
+        stz m_on,x
+        dex
+        bpl @l
+        lda #4
+        sta PSG_CH
+        stz PSG_NOISE
+        rts
+
+; song bank must be mapped.  loads order mus_ord
+mus_load_pattern:
+        lda mus_ord
+        asl a
+        clc
+        adc #3
+        tay
+        lda (msong),y
+        sta mptr
+        iny
+        lda (msong),y
+        sta mptr+1
+        lda (mptr)
+        sta mus_plen
+        ldx #0
+        ldy #1
+@l:     lda (mptr),y
+        sta m_ptrl,x
+        iny
+        lda (mptr),y
+        sta m_ptrh,x
+        iny
+        stz m_wait,x
+        inx
+        cpx #NMUSCH
+        bne @l
+        stz mus_row
+        rts
+
+music_update:
+        lda mus_on
+        bne @go
+        rts
+@go:    tma #$40
+        sta mus_save
+        lda mus_bank
+        tam #$40
+        dec mus_tick
+        bne @fx
+        lda mus_tempo
+        sta mus_tick
+        jsr mus_row_step
+        lda mus_on
+        beq @out
+@fx:    ldx #0
+@l:     jsr mus_ch_fx
+        inx
+        cpx #NMUSCH
+        bne @l
+@out:   lda mus_save
+        tam #$40
+        rts
+
+mus_row_step:
+        lda mus_row
+        cmp mus_plen
+        bcc @go
+        inc mus_ord
+        lda mus_ord
+        cmp mus_nord
+        bcc @ld
+        lda mus_loop
+        cmp #$FF
+        bne @lp
+        jmp music_stop
+@lp:    sta mus_ord
+@ld:    jsr mus_load_pattern
+@go:    ldx #0
+@ch:    jsr mus_ch_row
+        inx
+        cpx #NMUSCH
+        bne @ch
+        inc mus_row
+        rts
+
+mget:   lda (mptr)
+        inc mptr
+        bne @d
+        inc mptr+1
+@d:     rts
+
+; X = channel: read the stream when its wait is over
+mus_ch_row:
+        lda m_wait,x
+        beq @read
+        cmp #$FF
+        beq @d
+        dec m_wait,x
+@d:     rts
+@read:  lda m_ptrl,x
+        sta mptr
+        lda m_ptrh,x
+        sta mptr+1
+@next:  jsr mget
+        cmp #$FF
+        beq @idle
+        cmp #$70
+        bcc @nc
+        and #$0F
+        sta m_inst,x
+        bra @next
+@nc:    cmp #$61
+        beq @off
+        cmp #$62
+        beq @rest
+        dec a
+        sta t0
+        jsr mget
+        dec a
+        sta m_wait,x
+        jsr mus_note_on
+        bra @save
+@off:   stz m_on,x
+        stx PSG_CH
+        stz PSG_CTRL
+@rest:  jsr mget
+        dec a
+        sta m_wait,x
+        bra @save
+@idle:  lda #$FF
+        sta m_wait,x
+@save:  lda mptr
+        sta m_ptrl,x
+        lda mptr+1
+        sta m_ptrh,x
+        rts
+
+mus_iptr:                       ; iptr = d_instr + inst*16
+        lda m_inst,x
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc d_instr
+        sta iptr
+        lda d_instr+1
+        adc #0
+        sta iptr+1
+        rts
+
+; X = channel, t0 = note (0 = C1)
+mus_note_on:
+        jsr mus_iptr
+        stx PSG_CH
+        lda (iptr)
+        and #$01
+        bne @noise
+        cpx #4
+        bne @nn
+        stz PSG_NOISE
+@nn:    lda m_inst,x
+        cmp m_wave,x
+        beq @wok
+        sta m_wave,x
+        stz PSG_CTRL
+        lda #$40
+        sta PSG_CTRL
+        stz PSG_CTRL
+        ldy #7
+        lda (iptr),y
+        sta mwp
+        iny
+        lda (iptr),y
+        sta mwp+1
+        ldy #0
+@w:     lda (mwp),y
+        sta PSG_WAVE
+        iny
+        cpy #32
+        bne @w
+@wok:   lda t0
+        asl a
+        tay
+        lda note_tab,y
+        sta m_perl,x
+        lda note_tab+1,y
+        sta m_perh,x
+        bra @com
+@noise: ldy #1
+        lda (iptr),y
+        ora #$80
+        sta PSG_NOISE
+        lda #$FF
+        sta m_wave,x
+@com:   stz m_envp,x
+        lda #1
+        sta m_on,x
+        jmp mus_write_freq
+
+mus_write_freq:                 ; channel already selected
+        lda m_perl,x
+        sta PSG_FL
+        lda m_perh,x
+        and #$0F
+        sta PSG_FH
+        rts
+
+; X = channel: volume envelope and pitch sweep, once per frame
+mus_ch_fx:
+        lda m_on,x
+        bne @go
+        rts
+@go:    jsr mus_iptr
+        stx PSG_CH
+        ldy #5
+        lda (iptr),y
+        sta mwp
+        iny
+        lda (iptr),y
+        sta mwp+1
+        ldy #4
+        lda (iptr),y
+        sta t1
+        lda m_envp,x
+        cmp t1
+        bcc @in
+        lda t1
+        dec a
+        bra @get
+@in:    inc m_envp,x
+@get:   tay
+        lda (mwp),y
+        and #$1F
+        ora #$80
+        sta PSG_CTRL
+        ldy #2
+        lda (iptr),y
+        iny
+        ora (iptr),y
+        beq @d
+        ldy #2
+        clc
+        lda m_perl,x
+        adc (iptr),y
+        sta m_perl,x
+        iny
+        lda m_perh,x
+        adc (iptr),y
+        sta m_perh,x
+        jsr mus_write_freq
+@d:     rts
+
+; PSG periods for C1..B8 (3579545 / 32 / f)
+note_tab:
+        .word $D5C, $C9D, $BE7, $B3C, $A9B, $A02, $973, $8EB, $86B, $7F2, $780, $714
+        .word $6AE, $64E, $5F4, $59E, $54D, $501, $4B9, $475, $435, $3F9, $3C0, $38A
+        .word $357, $327, $2FA, $2CF, $2A7, $281, $25D, $23B, $21B, $1FC, $1E0, $1C5
+        .word $1AC, $194, $17D, $168, $153, $140, $12E, $11D, $10D, $0FE, $0F0, $0E2
+        .word $0D6, $0CA, $0BE, $0B4, $0AA, $0A0, $097, $08F, $087, $07F, $078, $071
+        .word $06B, $065, $05F, $05A, $055, $050, $04C, $047, $043, $040, $03C, $039
+        .word $035, $032, $030, $02D, $02A, $028, $026, $024, $022, $020, $01E, $01C
+        .word $01B, $019, $018, $016, $015, $014, $013, $012, $011, $010, $00F, $00E
 
 ; ---------------------------------------------------------------- events
 ; event list: [size] conditions... 0 actions... 0   ... terminated by size 0
@@ -2859,18 +3260,18 @@ call_act:
         pha
         rts
 
-NACTS = 21
+NACTS = 23
 act_len:
-        .byte 0, 1, 7, 3, 3, 1, 1, 1, 1, 5, 5, 2, 2, 2, 3, 3, 3, 1, 0, 0, 1
+        .byte 0, 1, 7, 3, 3, 1, 1, 1, 1, 5, 5, 2, 2, 2, 3, 3, 3, 1, 0, 0, 1, 1, 0
 act_tgt:
-        .byte 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0
+        .byte 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
 act_tab:
         .word a_nop-1, a_destroy-1, a_create-1, a_setvx-1
         .word a_setvy-1, a_revx-1, a_revy-1, a_stop-1
         .word a_jump-1, a_setpos-1, a_moveby-1, a_setval-1
         .word a_addval-1, a_setdir-1, a_ctradd-1, a_ctrsub-1
         .word a_ctrset-1, a_goto-1, a_next-1, a_restart-1
-        .word a_sound-1
+        .word a_sound-1, a_music-1, a_mstop-1
 
 a_nop:  rts
 a_destroy:
@@ -3003,6 +3404,11 @@ a_restart:
 a_sound:
         lda args
         jmp play_sfx
+a_music:
+        lda args
+        jmp music_play
+a_mstop:
+        jmp music_stop
 
 ; [target, type, dxL, dxH, dyL, dyH, dirmode]
 ; target $FF: dx/dy are absolute.  dirmode 0 = default, 1 = like target, 2..5 = dir 0..3

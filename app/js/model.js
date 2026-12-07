@@ -36,12 +36,46 @@ export function newObject(name = 'Object') {
 }
 
 export function newScene(name = 'Scene') {
-  return { id: uid('scn'), name, width: 32, height: 30, map: new Array(64 * 64).fill(0), instances: [], events: [], hideHud: false };
+  return { id: uid('scn'), name, width: 32, height: 30, map: new Array(64 * 64).fill(0), instances: [], events: [], hideHud: false, music: 'keep' };
 }
 
 export function newSound(name = 'Sound') {
   return { id: uid('snd'), name, wave: 'square', volume: 28, period: 200, delta: 0, length: 10, decay: 0 };
 }
+
+// ---- music
+export const WAVE_PRESETS = {
+  square: Array.from({ length: 32 }, (_, i) => (i < 16 ? 31 : 0)),
+  pulse25: Array.from({ length: 32 }, (_, i) => (i < 8 ? 31 : 0)),
+  pulse12: Array.from({ length: 32 }, (_, i) => (i < 4 ? 31 : 0)),
+  triangle: Array.from({ length: 32 }, (_, i) => (i < 16 ? i * 2 : (31 - i) * 2)).map((v) => Math.min(31, v)),
+  saw: Array.from({ length: 32 }, (_, i) => i),
+  sine: Array.from({ length: 32 }, (_, i) => Math.round(15.5 + 15.5 * Math.sin((i / 32) * Math.PI * 2))),
+  organ: Array.from({ length: 32 }, (_, i) => Math.round(15.5 + 10 * Math.sin((i / 32) * Math.PI * 2) + 5.5 * Math.sin((i / 16) * Math.PI * 2))),
+};
+export const ENV_PRESETS = {
+  sustain: [31],
+  pluck: [31, 29, 27, 25, 23, 22, 21, 20, 19, 18, 18, 17, 17, 16],
+  decay: [31, 28, 25, 22, 19, 16, 13, 10, 7, 4, 0],
+  soft: [16, 20, 24, 26, 27, 27, 26, 25],
+  drum: [31, 26, 20, 14, 8, 3, 0],
+  hat: [24, 14, 6, 0],
+};
+
+export function newInstrument(name = 'Instrument', kind = 'square') {
+  return { id: uid('ins'), name, noise: false, noisePitch: 28, wave: [...(WAVE_PRESETS[kind] || WAVE_PRESETS.square)], env: [...ENV_PRESETS.pluck], sweep: 0 };
+}
+
+export function newPattern(name = 'Pattern', rows = 32) {
+  return { id: uid('pat'), name, ch: Array.from({ length: 5 }, () => new Array(rows).fill(null)) };
+}
+
+export function newSong(name = 'Song') {
+  return { id: uid('song'), name, tempo: 6, rows: 32, loop: 0, patterns: [newPattern('Pattern 1')], order: [0] };
+}
+
+export const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+export const noteName = (n) => NOTE_NAMES[n % 12] + (Math.floor(n / 12) + 1);
 
 export function defaultCounters() {
   const names = ['Score', 'Lives', 'Counter 2', 'Counter 3', 'Counter 4', 'Counter 5', 'Counter 6', 'Counter 7'];
@@ -59,6 +93,8 @@ export function newProject(name = 'New Game') {
     counters: defaultCounters(),
     hud: [{ counter: 0, x: 8, y: 8, digits: 5, enabled: true }],
     sounds: [],
+    instruments: [],
+    songs: [],
     startScene: scene.id,
   };
 }

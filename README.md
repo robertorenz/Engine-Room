@@ -41,6 +41,7 @@ node tools/build-rom.mjs projects/MyGame.pcem.json out.pce   # any saved project
 | **Sprites** | 16×16 and 32×32 pixel editor (pencil, eraser, fill, line, rectangle, flip, rotate, shift, copy/paste, PNG import matched to the palette) |
 | **Tiles** | 8×8 tile editor with collision flags: solid, platform (jump-through), hazard, goal, 4 user flags |
 | **Palettes** | 16 background and 16 sprite palettes, picked from the PC Engine's 512 colours |
+| **Music** | Tracker: songs made of patterns (5 channels × up to 128 rows) chained in an order list with a loop point; instruments with a drawn 32-step waveform or noise, volume envelope and pitch sweep; computer-keyboard note entry and in-browser playback that matches the engine |
 | **Sounds** | PSG sound effects (square, saw, triangle, noise; pitch slide; fade) with an in-browser preview and presets |
 | **Settings** | 8 counters (score, lives…), up to 4 HUD counters, emulator path, engine rebuild |
 
@@ -63,7 +64,9 @@ Every non-iterating condition can be negated.
 
 **Actions**: destroy · create (relative to an object, mirrored automatically for "same direction" shots) ·
 set horizontal/vertical speed · reverse · stop · jump · set direction · set position · move by ·
-set/add object value · add/subtract/set counter · play sound · next scene · restart scene · go to scene.
+set/add object value · add/subtract/set counter · play sound · play music · stop music · next scene · restart scene · go to scene.
+
+Each scene can start a song, keep the current music, or go silent (Scene Editor → *Music when the scene starts*).
 
 Instance selection works as in Fusion. In an event that starts with a collision, "for each",
 "leaves the world" or "touches a tile" condition, actions on those objects affect only the instances
@@ -88,7 +91,7 @@ ROM layout (8 KB banks):
 | 0 | `$E000` (MPR7) | engine core, interrupt vectors |
 | 1 | `$4000` (MPR2) | engine: events, sound, HUD |
 | 2–4 | `$6000–$BFFF` | game data: header, palettes, tile flags, object types, events, scenes, sounds |
-| 5+ | `$C000` window (MPR6) | tile graphics, sprite graphics, one 64×64 map per scene |
+| 5+ | `$C000` window (MPR6) | tile graphics, sprite graphics, one 64×64 map per scene, songs |
 
 The ROM is padded to a power of two (64 KB – 1 MB). VRAM: BAT 64×64 at `$0000`, tiles at `$1000`,
 sprite patterns at `$4000`, SATB at `$7F00`. Display is 256×240 with hardware scrolling. The camera follows
@@ -104,7 +107,8 @@ the "camera" object.
 | Tiles | 256 (8×8, 16 colours) |
 | Sprite graphics | 242 cells of 16×16 (a 32×32 image uses 4) |
 | Game data | 24 KB (events, instances, object types…) |
-| Sounds | 32 effects, one playing at a time |
+| Sounds | 32 effects, one playing at a time (PSG channel 6) |
+| Music | 32 songs (each up to 8 KB), 16 instruments, 5 channels (channel 5 can play noise) |
 | Counters | 8 × 16 bit, kept between scenes |
 
 ### Changing the engine
@@ -133,7 +137,7 @@ run/PCEMaker.exe    Windows launcher (tray icon); source in run/src, rebuild wit
 
 ## Roadmap
 
-- Music (multi-channel PSG tracker) and more sound channels
+- Music: vibrato/arpeggio effects, per-row volume, MIDI import
 - Larger game data (banked event and instance tables), sprite sizes 16×32 / 32×64
 - Text and font objects, title screens with tile text
 - Parallax and raster effects, more scrolling modes (horizontal wrap)
