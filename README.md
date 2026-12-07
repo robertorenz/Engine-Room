@@ -7,11 +7,16 @@ logic as **events** (IF conditions THEN actions). Then you press **Build & Run**
 
 ## Quick start
 
+Double-click **`run\PCEMaker.exe`**. It starts the editor server, opens http://localhost:8642 in your browser
+and puts a **PCE** icon in the system tray. From the tray icon you can reopen the editor, open the projects
+and ROM folders, view the server log, or **Quit PCE Maker**, which stops the server.
+
+Or from a terminal:
+
 ```bash
 npm start            # starts the editor at http://localhost:8642
 ```
-
-Open http://localhost:8642. The sample game **Coin Quest**, a two-level platformer, loads on first start.
+ The sample game **Coin Quest**, a two-level platformer, loads on first start.
 Press **Build & Run** (Ctrl+B) to play it in your emulator, or **Download .pce** to save the ROM.
 
 Requirements: Node.js 18+ and a PC Engine emulator (Mednafen, Geargrafx, RetroArch with Beetle PCE, Ootake, BizHawk…).
@@ -123,6 +128,7 @@ app/                editor (no build step: plain ES modules)
 engine/             HuC6280 runtime: engine.s, engine.cfg, build.mjs, engine.bin
 tools/build-rom.mjs command-line ROM builder
 server.mjs          local server: static files, projects, emulator launch, engine rebuild
+run/PCEMaker.exe    Windows launcher (tray icon); source in run/src, rebuild with run/build-launcher.cmd
 ```
 
 ## Roadmap

@@ -8,3 +8,4 @@ engine/*.map
 engine/*.lbl
 engine/engine-test.bin
 *.log
+run/server.log
