@@ -1,7 +1,7 @@
 // Assemble the runtime engine with cc65 (ca65 + ld65) -> engine/engine.bin
 // Usage: node engine/build.mjs        (set CC65_HOME to point at your cc65 folder)
 import { execFileSync } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, statSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,13 +17,15 @@ export function findCc65() {
 }
 
 // test = true builds engine-test.bin, whose joypad is replaced by a scripted sequence
-export function buildEngine({ test = false } = {}) {
+// script = path to a .inc file with ".byte frames, pad" pairs (ending in 0) to replace the default test input
+export function buildEngine({ test = false, script = null, name: outName = null } = {}) {
   const { ca65, ld65 } = findCc65();
-  const name = test ? 'engine-test' : 'engine';
+  const name = outName || (test ? 'engine-test' : 'engine');
   const src = join(here, 'engine.s');
   const obj = join(here, name + '.o');
   const out = join(here, name + '.bin');
   const defs = test ? ['-D', 'AUTOTEST'] : [];
+  if (test && script) { copyFileSync(script, join(here, 'autoscript.inc')); defs.push('-D', 'AUTOSCRIPT'); }
   execFileSync(ca65, ['--cpu', 'huc6280', ...defs, '-o', obj, '-l', join(here, name + '.lst'), src], { stdio: 'inherit' });
   execFileSync(ld65, ['-C', join(here, 'engine.cfg'), '-o', out, '-m', join(here, name + '.map'), '-Ln', join(here, name + '.lbl'), obj], { stdio: 'inherit' });
   const size = statSync(out).size;
@@ -32,6 +34,8 @@ export function buildEngine({ test = false } = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const si = process.argv.indexOf('--script');
+  if (si > 0) { console.log('scripted test engine built:', buildEngine({ test: true, script: process.argv[si + 1], name: process.argv[si + 2] || 'engine-script' })); process.exit(0); }
   console.log('engine built:', buildEngine());
   console.log('test engine built:', buildEngine({ test: true }));
 }

@@ -9,3 +9,5 @@ engine/*.lbl
 engine/engine-test.bin
 *.log
 run/server.log
+engine/autoscript.inc
+engine/engine-script*.bin

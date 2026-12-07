@@ -3,6 +3,7 @@ import { h, clear, button, iconButton, modal, message, confirmDialog, promptDial
 import { buildRom } from './rombuilder.js';
 import { newProject, normalizeProject } from './model.js';
 import { sampleProject } from './sample.js';
+import { SAMPLES, sampleById } from './samples.js';
 import * as storyboard from './editors/storyboard.js';
 import * as palettes from './editors/palettes.js';
 import * as tiles from './editors/tiles.js';
@@ -155,8 +156,10 @@ async function openProjectDialog() {
   body.append(
     h('div', { class: 'open-actions' },
       button('New empty project', () => closeFn({ kind: 'new' }), 'primary'),
-      button('Sample game: Coin Quest', () => closeFn({ kind: 'sample' })),
       button('Import .json file…', () => closeFn({ kind: 'import' }))),
+    h('h4', { class: 'sub' }, 'Sample games'),
+    h('div', {}, SAMPLES.map((s) => h('div', { class: 'open-row', onclick: () => closeFn({ kind: 'sample', id: s.id }) },
+      h('span', { html: ICONS.play }), h('span', { class: 'grow' }, h('strong', {}, s.name), h('br'), h('small', { class: 'muted' }, s.desc))))),
     h('h4', { class: 'sub' }, app.serverOnline ? 'Saved projects' : 'Saved projects (start the server with "npm start" to use)'),
     rows.length ? h('div', {}, rows) : h('p', { class: 'muted' }, 'No saved projects yet.'));
   const choice = await modal({ title: 'Open project', body, width: 560, onOpen: (_, close) => { closeFn = close; } });
@@ -167,8 +170,9 @@ async function openProjectDialog() {
     if (!name) return;
     app.setProject(newProject(name)); app.fileName = null; app.show('storyboard');
   } else if (choice.kind === 'sample') {
-    app.setProject(sampleProject()); app.show('scene');
-    toast('Sample loaded. Press "Build & Run" to play it.', 'ok', 4000);
+    const smp = sampleById(choice.id);
+    app.setProject(smp.make()); app.fileName = null; app.show('scene');
+    toast(`Sample "${smp.name}" loaded. Press "Build & Run" to play it.`, 'ok', 4000);
   } else if (choice.kind === 'import') {
     const f = await pickFile('.json,application/json');
     if (!f) return;

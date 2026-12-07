@@ -222,6 +222,14 @@ iptr:       .res 2
 d_instr:    .res 2
 d_scmus:    .res 2
 d_songs:    .res 2
+sa_tx:      .res 1
+sa_i:       .res 1
+t5save:     .res 1
+brk_hi:     .res 1
+brk_idx:    .res 1
+brk_mask:   .res 1
+brk_bits:   .res 1
+brk_n:      .res 1
 auto_cnt:   .res 1
 auto_pad:   .res 1
 auto_pos:   .res 1
@@ -267,6 +275,9 @@ m_envp:     .res NMUSCH
 m_on:       .res NMUSCH
 m_wave:     .res NMUSCH
 cbvec:      .res 2
+brk_map:    .res 512            ; 1 bit per map cell: tile broken (reads as tile 0)
+brk_ql:     .res 32             ; queued BAT writes (VRAM word address)
+brk_qh:     .res 32
 itfilt:     .res 2
 blk_op:     .res 1              ; self-built "TIA src,dst,len : RTS"
 blk_src:    .res 2
@@ -344,6 +355,7 @@ reset:
 
 main_loop:
         jsr wait_vbl
+        jsr flush_brk
         jsr upload_sat
         jsr set_scroll
         jsr sfx_update
@@ -508,6 +520,24 @@ upload_sat:
         sta blk_len+1
         jmp blk_op
 
+; write tile 0 (palette 0) into the BAT for every broken cell queued this frame
+flush_brk:
+        ldx brk_n
+        beq @d
+@l:     dex
+        st0 #$00
+        lda brk_ql,x
+        sta a:VDC_DL
+        lda brk_qh,x
+        sta a:VDC_DH
+        st0 #$02
+        st1 #$00
+        st2 #$01
+        cpx #0
+        bne @l
+        stz brk_n
+@d:     rts
+
 set_scroll:
         st0 #$07
         lda camx
@@ -580,6 +610,9 @@ read_pad:
 
 .ifdef AUTOTEST
 auto_script:
+.ifdef AUTOSCRIPT
+        .include "autoscript.inc"
+.else
         .byte 60, $00           ; wait
         .byte 30, PAD_RIGHT     ; walk right
         .byte 18, PAD_RIGHT|PAD_I ; jump (held) onto the first plank
@@ -589,6 +622,7 @@ auto_script:
         .byte 18, PAD_I|PAD_RIGHT ; jump to upper plank
         .byte 40, $00
         .byte 0
+.endif
 .endif
 
 rand:
@@ -612,6 +646,12 @@ load_scene:
         sta curscene
         lda #$FF
         sta pending
+        ldx #0                  ; no broken tiles in a fresh scene
+@bz:    stz brk_map,x
+        stz brk_map+256,x
+        inx
+        bne @bz
+        stz brk_n
         st0 #$05                ; display off, keep vblank irq
         st1 #$08
         st2 #$00
@@ -1688,6 +1728,7 @@ solid_at:
         ror a
         lsr a
         lsr a
+        sta sa_tx
         asl a
         sta ptr2
         lda t5
@@ -1700,9 +1741,13 @@ solid_at:
         pla
 @even:  ora #>WIN
         sta ptr2+1
-        lda (ptr2)
+        jsr brk_test            ; broken cell? -> tile 0
+        beq @norm
+        cly
+        bra @fl
+@norm:  lda (ptr2)
         tay
-        lda (tflags),y
+@fl:    lda (tflags),y
         pha
         lsr a
         pla
@@ -3260,18 +3305,19 @@ call_act:
         pha
         rts
 
-NACTS = 23
+NACTS = 25
 act_len:
-        .byte 0, 1, 7, 3, 3, 1, 1, 1, 1, 5, 5, 2, 2, 2, 3, 3, 3, 1, 0, 0, 1, 1, 0
+        .byte 0, 1, 7, 3, 3, 1, 1, 1, 1, 5, 5, 2, 2, 2, 3, 3, 3, 1, 0, 0, 1, 1, 0, 2, 2
 act_tgt:
-        .byte 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        .byte 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
 act_tab:
         .word a_nop-1, a_destroy-1, a_create-1, a_setvx-1
         .word a_setvy-1, a_revx-1, a_revy-1, a_stop-1
         .word a_jump-1, a_setpos-1, a_moveby-1, a_setval-1
         .word a_addval-1, a_setdir-1, a_ctradd-1, a_ctrsub-1
         .word a_ctrset-1, a_goto-1, a_next-1, a_restart-1
-        .word a_sound-1, a_music-1, a_mstop-1
+        .word a_sound-1, a_music-1, a_mstop-1, a_break-1
+        .word a_snap-1
 
 a_nop:  rts
 a_destroy:
@@ -3409,6 +3455,191 @@ a_music:
         jmp music_play
 a_mstop:
         jmp music_stop
+
+; snap object X to a grid of args+1 pixels (power of two): x = (x + n/2) & -n
+a_snap: lda args+1
+        beq @d
+        dec a
+        eor #$FF
+        sta t0                  ; mask
+        lda args+1
+        lsr a
+        sta t1                  ; n/2
+        clc
+        lda o_xl,x
+        adc t1
+        and t0
+        sta o_xl,x
+        bcc @x
+        inc o_xh,x
+@x:     clc
+        lda o_yl,x
+        adc t1
+        and t0
+        sta o_yl,x
+        bcc @y
+        inc o_yh,x
+@y:     stz o_xf,x
+        stz o_yf,x
+        jmp calc_hitbox
+@d:     rts
+
+; break the tiles under object X's hitbox whose flags match args+1:
+; they read as tile 0 from now on and tile 0 is drawn there
+a_break:
+        lda hb_lh,x             ; skip objects outside the map on the left/top
+        bmi @d
+        lda hb_th,x
+        bmi @d
+        lda hb_lh,x             ; tx0 = left >> 3
+        lsr a
+        lda hb_ll,x
+        ror a
+        lsr a
+        lsr a
+        sta t2
+        sec                     ; tx1 = (right - 1) >> 3
+        lda hb_rl,x
+        sbc #1
+        sta t3
+        lda hb_rh,x
+        sbc #0
+        lsr a
+        ror t3
+        lsr t3
+        lsr t3
+        lda hb_th,x             ; ty0
+        lsr a
+        lda hb_tl,x
+        ror a
+        lsr a
+        lsr a
+        sta t4
+        sec                     ; ty1
+        lda hb_bl,x
+        sbc #1
+        sta t5
+        lda hb_bh,x
+        sbc #0
+        lsr a
+        ror t5
+        lsr t5
+        lsr t5
+        phx
+@row:   lda t4
+        cmp t5
+        beq @r1
+        bcs @end
+@r1:    lda t4
+        cmp #64
+        bcs @end
+        lda t2
+        sta t6
+@col:   lda t6
+        cmp t3
+        beq @c1
+        bcs @nrow
+@c1:    lda t6
+        cmp #64
+        bcs @nrow
+        jsr brk_cell
+        inc t6
+        bra @col
+@nrow:  inc t4
+        bra @row
+@end:   plx
+@d:     rts
+
+; cell (t6, t4): break it if its tile flags match args+1
+brk_cell:
+        lda t6
+        sta sa_tx
+        asl a
+        sta ptr2
+        lda t4
+        lsr a
+        bcc @e
+        pha
+        lda ptr2
+        ora #$80
+        sta ptr2
+        pla
+@e:     ora #>WIN
+        sta ptr2+1
+        lda t4
+        sta t5save
+        jsr brk_test_ty
+        bne @d                  ; already broken
+        lda (ptr2)
+        tay
+        lda (tflags),y
+        and args+1
+        beq @d
+        lda brk_bits            ; set the bit
+        ora brk_mask
+        ldy brk_idx
+        ldx brk_hi
+        bne @h
+        sta brk_map,y
+        bra @q
+@h:     sta brk_map+256,y
+@q:     ldx brk_n               ; queue BAT write: address = ty*64 + tx
+        cpx #32
+        bcs @d
+        lda t4
+        lsr a
+        lsr a
+        sta brk_qh,x
+        lda t4
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        ora t6
+        sta brk_ql,x
+        inc brk_n
+@d:     rts
+
+; Z clear (A != 0) if cell (sa_tx, t5) is broken.  uses Y, keeps X
+brk_test:
+        lda t5
+        sta t5save
+brk_test_ty:
+        lda t5save
+        and #$20
+        sta brk_hi
+        lda t5save
+        and #$1F
+        asl a
+        asl a
+        asl a
+        sta brk_idx
+        lda sa_tx
+        lsr a
+        lsr a
+        lsr a
+        ora brk_idx
+        sta brk_idx
+        tay
+        lda sa_tx
+        and #7
+        tay
+        lda bitmask_tab,y
+        sta brk_mask
+        ldy brk_idx
+        lda brk_hi
+        bne @h
+        lda brk_map,y
+        bra @t
+@h:     lda brk_map+256,y
+@t:     sta brk_bits
+        and brk_mask
+        rts
+
+bitmask_tab:
+        .byte $01, $02, $04, $08, $10, $20, $40, $80
 
 ; [target, type, dxL, dxH, dyL, dyH, dirmode]
 ; target $FF: dx/dy are absolute.  dirmode 0 = default, 1 = like target, 2..5 = dir 0..3

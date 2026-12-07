@@ -47,6 +47,8 @@ export const ACT_DEFS = {
   playSound: { group: 'Sound', label: 'Play a sound', params: [['sound', 'sound', 'Sound']] },
   playMusic: { group: 'Sound', label: 'Play music', params: [['song', 'song', 'Song']] },
   stopMusic: { group: 'Sound', label: 'Stop the music', params: [] },
+  breakTiles: { group: 'Background', label: 'Break tiles under an object', params: [['obj', 'obj', 'Object'], ['flag', 'flag', 'Only tiles with flag']] },
+  snapGrid: { group: 'Objects', label: 'Align object to a grid', params: [['obj', 'obj', 'Object'], ['size', 'grid', 'Grid size']] },
   nextScene: { group: 'Scenes', label: 'Go to the next scene', params: [] },
   restartScene: { group: 'Scenes', label: 'Restart this scene', params: [] },
   gotoScene: { group: 'Scenes', label: 'Go to a scene', params: [['scene', 'scene', 'Scene']] },
@@ -193,6 +195,8 @@ export function describeAct(a, { names }, ev) {
     case 'playSound': return `Play sound "${names.sound(a.sound)}"`;
     case 'playMusic': return `Play music "${names.song(a.song)}"`;
     case 'stopMusic': return 'Stop the music';
+    case 'breakTiles': return `Break ${FLAG_OPTS.find((f) => f[0] === a.flag)?.[1] || a.flag} tiles under ${O(a.obj)}`;
+    case 'snapGrid': return `Align ${O(a.obj)} to a ${a.size || 16} px grid`;
     case 'nextScene': return 'Go to the next scene';
     case 'restartScene': return 'Restart this scene';
     case 'gotoScene': return `Go to scene "${names.scene(a.scene)}"`;
@@ -209,6 +213,7 @@ function defaultsFor(def, p) {
     else if (t === 'button') o[k] = 'I';
     else if (t === 'op') o[k] = '==';
     else if (t === 'flag') o[k] = 'hazard';
+    else if (t === 'grid') o[k] = 16;
     else if (t === 'counter') o[k] = 0;
     else if (t === 'scene') o[k] = p.scenes[0]?.id;
     else if (t === 'sound') o[k] = p.sounds[0]?.id;
@@ -253,6 +258,7 @@ function paramInput(t, v, set, p, ex = {}) {
     case 'button': return select(BUTTON_OPTS, v, set);
     case 'op': return select(OP_OPTS, v, set);
     case 'flag': return select(FLAG_OPTS, v, set);
+    case 'grid': return select([[8, '8 px (one tile)'], [16, '16 px'], [32, '32 px']], v, (x) => set(+x));
     case 'counter': return select(p.counters.map((c, i) => [i, c.name]), v, (x) => set(+x));
     case 'scene': return select(p.scenes.map((s) => [s.id, s.name]), v, set);
     case 'sound': return p.sounds.length ? select(p.sounds.map((s) => [s.id, s.name]), v, set) : h('span', { class: 'msg msg-warn small' }, 'Create a sound first (Sounds page).');

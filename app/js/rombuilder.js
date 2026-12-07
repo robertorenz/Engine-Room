@@ -22,7 +22,7 @@ export const COND = {
 export const ACT = {
   destroy: 1, create: 2, setVX: 3, setVY: 4, reverseX: 5, reverseY: 6, stop: 7, jump: 8,
   setPos: 9, moveBy: 10, setValue: 11, addValue: 12, setDir: 13, addCounter: 14, subCounter: 15,
-  setCounter: 16, gotoScene: 17, nextScene: 18, restartScene: 19, playSound: 20, playMusic: 21, stopMusic: 22,
+  setCounter: 16, gotoScene: 17, nextScene: 18, restartScene: 19, playSound: 20, playMusic: 21, stopMusic: 22, breakTiles: 23, snapGrid: 24,
 };
 const ITERATORS = new Set(['collide', 'each', 'outside', 'touchTile']);
 
@@ -465,6 +465,8 @@ export function encodeEvent(ev, ctx, where = 'event') {
         out.push(ctx.songIndex.get(a.song)); break;
       }
       case 'stopMusic': break;
+      case 'breakTiles': out.push(target(a.obj), u8(typeof a.flag === 'string' ? TILE_FLAGS[a.flag] : a.flag)); break;
+      case 'snapGrid': out.push(target(a.obj), [8, 16, 32].includes(+a.size) ? +a.size : 16); break;
     }
   }
   out.push(0);
