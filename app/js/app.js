@@ -125,7 +125,7 @@ async function buildAndRun() {
   if (!res) return;
   if (!app.serverOnline) {
     downloadBlob(res.rom, romName() + '.pce');
-    message('ROM downloaded', 'The editor server is not running, so the ROM was downloaded instead. Open it in your emulator.', 'warn');
+    message('ROM downloaded', 'This editor is running in the browser without its local server, so it cannot start an emulator. The ROM was downloaded instead: open it in any PC Engine emulator.', 'warn');
     return;
   }
   const r = await fetch('/api/run?name=' + encodeURIComponent(romName()), { method: 'POST', body: res.rom });

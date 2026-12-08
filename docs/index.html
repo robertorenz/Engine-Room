@@ -139,6 +139,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
       <a href="#how">How it works</a>
       <a href="#samples">Samples</a>
       <a href="#start">Get started</a>
+      <a href="editor/">Editor</a>
       <a href="https://github.com/robertorenz/Engine-Room">GitHub</a>
     </div>
   </div>
@@ -151,13 +152,14 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
       <h1>Make real <span>HuCard games</span> without writing assembly.</h1>
       <p class="lead">Engine Room is a visual game maker for NEC's 16-bit console. You draw tiles and sprites, give objects ready-made movements, lay out scenes, and write the logic as events. One click builds a <code>.pce</code> ROM that runs in any emulator or on real hardware.</p>
       <div class="cta">
-        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn primary" href="editor/">▶ Open the editor</a>
+        <a class="btn" href="#start">Get started</a>
         <a class="btn" href="https://github.com/robertorenz/Engine-Room">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           View on GitHub
         </a>
       </div>
-      <div class="meta">Free and open source · Node.js 18+ · Windows launcher included</div>
+      <div class="meta">Runs in your browser, no install needed · Free and open source · Windows launcher for the full desktop setup</div>
     </div>
 
     <div class="mock" aria-hidden="true">
@@ -247,7 +249,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
           <div class="dot" style="left:46%;bottom:64%;width:10px;height:10px;background:var(--warn)"></div>
           <div style="position:absolute;left:14%;bottom:35%;width:14px;height:18px;background:var(--danger);border-radius:3px"></div>
         </div>
-        <div class="body"><span class="tag">coin</span><h3>Coin Quest</h3><p>A two-level platformer with scrolling, shooting, coins, lives and music.</p></div>
+        <div class="body"><span class="tag">coin</span><h3>Coin Quest</h3><p>A two-level platformer with scrolling, shooting, coins, lives and music.</p><p style="margin-top:14px"><a href="editor/?sample=coin">Open in the editor →</a></p></div>
       </div>
       <div class="card sample">
         <div class="art fuse">
@@ -255,7 +257,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
           <div style="position:absolute;left:20%;top:44%;width:60%;height:6px;background:var(--warn);opacity:.7"></div>
           <div style="position:absolute;left:48%;top:16%;width:6px;height:70%;background:var(--warn);opacity:.7"></div>
         </div>
-        <div class="body"><span class="tag">fuse</span><h3>Fuse Runner</h3><p>A maze game with bombs, breakable walls, four-way flames, chain reactions and wandering enemies.</p></div>
+        <div class="body"><span class="tag">fuse</span><h3>Fuse Runner</h3><p>A maze game with bombs, breakable walls, four-way flames, chain reactions and wandering enemies.</p><p style="margin-top:14px"><a href="editor/?sample=fuse">Open in the editor →</a></p></div>
       </div>
       <div class="card sample">
         <div class="art rotor">
@@ -263,7 +265,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
           <div style="position:absolute;left:30%;top:24%;width:60px;height:3px;background:#cfe1f5"></div>
           <div style="position:absolute;left:68%;bottom:25%;width:30px;height:12px;background:#4b5d3a;border-radius:2px"></div>
         </div>
-        <div class="body"><span class="tag">rotor</span><h3>Rotor Rescue</h3><p>Fly a helicopter, land to pick up prisoners, dodge tanks and homing drones, and unload on the helipad.</p></div>
+        <div class="body"><span class="tag">rotor</span><h3>Rotor Rescue</h3><p>Fly a helicopter, land to pick up prisoners, dodge tanks and homing drones, and unload on the helipad.</p><p style="margin-top:14px"><a href="editor/?sample=rotor">Open in the editor →</a></p></div>
       </div>
     </div>
   </div>
@@ -272,7 +274,8 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 <section id="start" class="alt">
   <div class="wrap">
     <h2>Get started</h2>
-    <p class="sub">On Windows, double-click <code>run\EngineRoom.exe</code>. It starts the editor, opens your browser, and adds a tray icon. Or use a terminal:</p>
+    <p class="sub"><strong>In the browser:</strong> <a href="editor/">open the editor</a>. Your work autosaves in the browser, you can export and import project files, and <em>Download .pce</em> gives you a ROM to play in any emulator.</p>
+    <p class="sub"><strong>On your computer</strong> (adds one-click emulator launch and saving to disk): on Windows, double-click <code>run\EngineRoom.exe</code>. It starts the editor, opens your browser, and adds a tray icon. Or use a terminal:</p>
     <div class="grid g2">
       <div class="copyrow">
         <pre id="cmd1"><span class="cm"># clone and run the editor</span>

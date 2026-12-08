@@ -7,6 +7,14 @@ You draw tiles and sprites, define objects with ready-made movements, lay out sc
 logic as **events** (IF conditions THEN actions). Then you press **Build & Run** to get a real HuCard ROM
 (`.pce`). It runs in any PC Engine emulator, or on real hardware through a flash cart.
 
+## Try it in your browser
+
+Open **https://robertorenz.github.io/Engine-Room/editor/** (or a sample: `editor/?sample=rotor`). No install needed.
+Your work autosaves in the browser, you can export and import project files, and **Download .pce** builds the ROM
+right in the page for you to open in any emulator. The local version below adds one-click emulator launch and saving to `projects/`.
+
+The site is deployed by `.github/workflows/pages.yml`: `docs/` becomes the landing page and `app/` plus `engine/engine.bin` become `/editor/`.
+
 ## Quick start
 
 Double-click **`run\EngineRoom.exe`**. It starts the editor server, opens http://localhost:8642 in your browser
