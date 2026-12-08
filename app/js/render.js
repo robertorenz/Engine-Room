@@ -1,4 +1,4 @@
-// PCE Maker - shared renderers for scenes, tiles and object previews.
+// Engine Room - shared renderers for scenes, tiles and object previews.
 import { drawIndexed } from './ui.js';
 import { vceToHex } from './rombuilder.js';
 

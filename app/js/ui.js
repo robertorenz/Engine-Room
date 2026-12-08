@@ -1,4 +1,4 @@
-// PCE Maker - small UI toolkit: DOM builder, modal dialogs, toasts, drawing helpers.
+// Engine Room - small UI toolkit: DOM builder, modal dialogs, toasts, drawing helpers.
 import { vceToHex, vceToRgb } from './rombuilder.js';
 
 // ------------------------------------------------------------------ DOM

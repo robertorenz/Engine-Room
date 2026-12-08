@@ -1,4 +1,4 @@
-// PCE Maker - the built-in sample games, used by the Open dialog and tools/build-rom.mjs.
+// Engine Room - the built-in sample games, used by the Open dialog and tools/build-rom.mjs.
 import { sampleProject } from './sample.js';
 import { fuseRunnerProject } from './sample-fuse.js';
 import { rotorRescueProject } from './sample-heli.js';

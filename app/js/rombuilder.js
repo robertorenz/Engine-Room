@@ -1,4 +1,4 @@
-// PCE Maker - ROM builder
+// Engine Room - ROM builder
 // Turns a project (see model.js) + the prebuilt engine (engine/engine.bin, banks 0-1)
 // into a HuCard image (.pce).  Works in the browser and in Node.
 //

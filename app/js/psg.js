@@ -1,4 +1,4 @@
-// PCE Maker - music preview: renders a song the same way the engine's music player does
+// Engine Room - music preview: renders a song the same way the engine's music player does
 // (frame by frame, rows every `tempo` frames, volume envelope and pitch sweep per frame),
 // with a simple model of the HuC6280 PSG (32-sample wavetables, 5-bit log volume, noise).
 // Works in the browser and in Node (renderSong returns plain Float32Arrays).

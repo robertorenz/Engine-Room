@@ -1,15 +1,17 @@
-# PCE Maker
+# Engine Room
 
 A game maker for the **NEC PC Engine / TurboGrafx-16**, modelled on Clickteam's Multimedia Fusion.
+
+Repository: https://github.com/robertorenz/Engine-Room
 You draw tiles and sprites, define objects with ready-made movements, lay out scenes, and write the game
 logic as **events** (IF conditions THEN actions). Then you press **Build & Run** to get a real HuCard ROM
 (`.pce`). It runs in any PC Engine emulator, or on real hardware through a flash cart.
 
 ## Quick start
 
-Double-click **`run\PCEMaker.exe`**. It starts the editor server, opens http://localhost:8642 in your browser
+Double-click **`run\EngineRoom.exe`**. It starts the editor server, opens http://localhost:8642 in your browser
 and puts a **PCE** icon in the system tray. From the tray icon you can reopen the editor, open the projects
-and ROM folders, view the server log, or **Quit PCE Maker**, which stops the server.
+and ROM folders, view the server log, or **Quit Engine Room**, which stops the server.
 
 Or from a terminal:
 
@@ -153,7 +155,7 @@ app/                editor (no build step: plain ES modules)
 engine/             HuC6280 runtime: engine.s, engine.cfg, build.mjs, engine.bin
 tools/build-rom.mjs command-line ROM builder
 server.mjs          local server: static files, projects, emulator launch, engine rebuild
-run/PCEMaker.exe    Windows launcher (tray icon); source in run/src, rebuild with run/build-launcher.cmd
+run/EngineRoom.exe    Windows launcher (tray icon); source in run/src, rebuild with run/build-launcher.cmd
 ```
 
 ## Roadmap

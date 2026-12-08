@@ -1,4 +1,4 @@
-// PCE Maker - project model: defaults and factory helpers.
+// Engine Room - project model: defaults and factory helpers.
 import { rgbToVce } from './rombuilder.js';
 
 export const uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 9);

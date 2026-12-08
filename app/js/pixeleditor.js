@@ -1,4 +1,4 @@
-// PCE Maker - reusable indexed-colour pixel editor (tiles and sprites).
+// Engine Room - reusable indexed-colour pixel editor (tiles and sprites).
 import { h, iconButton, paletteRgb, pickFile, toast } from './ui.js';
 import { vceToHex } from './rombuilder.js';
 

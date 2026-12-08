@@ -1,4 +1,4 @@
-// PCE Maker - application shell: state, navigation, persistence, undo, build & run.
+// Engine Room - application shell: state, navigation, persistence, undo, build & run.
 import { h, clear, button, iconButton, modal, message, confirmDialog, promptDialog, toast, downloadBlob, pickFile, field, ICONS } from './ui.js';
 import { buildRom } from './rombuilder.js';
 import { newProject, normalizeProject } from './model.js';
@@ -176,7 +176,7 @@ async function openProjectDialog() {
   } else if (choice.kind === 'import') {
     const f = await pickFile('.json,application/json');
     if (!f) return;
-    try { app.setProject(JSON.parse(await f.text())); toast('Project imported', 'ok'); } catch (e) { message('Import failed', 'That file is not a PCE Maker project: ' + e.message, 'error'); }
+    try { app.setProject(JSON.parse(await f.text())); toast('Project imported', 'ok'); } catch (e) { message('Import failed', 'That file is not a Engine Room project: ' + e.message, 'error'); }
   } else if (choice.kind === 'server') {
     const r = await fetch('/api/projects/' + encodeURIComponent(choice.name));
     if (!r.ok) { message('Open failed', 'Could not read the project.', 'error'); return; }
@@ -196,7 +196,7 @@ let titleEl;
 function updateTitle() {
   if (!app.project) return;
   const t = `${app.project.name}${app.dirty ? ' •' : ''}`;
-  document.title = t + ' — PCE Maker';
+  document.title = t + ' — Engine Room';
   if (titleEl) titleEl.textContent = t;
 }
 
@@ -205,7 +205,7 @@ function renderShell() {
   clear(root);
   titleEl = h('span', { class: 'proj-name', title: 'Project name (edit in Storyboard)' });
   const top = h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'PCE'), h('span', {}, 'Maker')),
+    h('div', { class: 'brand' }, h('span', { class: 'logo' }, 'ER'), h('span', {}, 'Engine Room')),
     titleEl,
     h('div', { class: 'top-actions' },
       iconButton('folder', 'Open / new project', openProjectDialog),

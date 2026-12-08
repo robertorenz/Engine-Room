@@ -1,4 +1,4 @@
-// PCE Maker - built-in sample project 2: "Fuse Runner", a maze game with bombs.
+// Engine Room - built-in sample project 2: "Fuse Runner", a maze game with bombs.
 // Drop bombs (button I), blast brick blocks, defeat every critter to clear the maze.
 // Shows: grid alignment, breakable background tiles, per-object timers (values),
 // chain reactions, random wandering enemies, title / victory scenes and music.

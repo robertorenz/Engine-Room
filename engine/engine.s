@@ -1,5 +1,5 @@
 ; =====================================================================
-;  PCE Maker - runtime engine for the PC Engine / TurboGrafx-16
+;  Engine Room - runtime engine for the PC Engine / TurboGrafx-16
 ;  Assembler: ca65 (cc65 suite), CPU HuC6280
 ;
 ;  The engine is data driven.  The ROM builder appends a data image

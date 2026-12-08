@@ -1,4 +1,4 @@
-// PCE Maker - built-in sample project: a small two-level platformer.
+// Engine Room - built-in sample project: a small two-level platformer.
 import { newProject, newTile, newImage, newObject, newScene, newSound, newInstrument, newSong, WAVE_PRESETS, ENV_PRESETS } from './model.js';
 
 const art = (rows, size) => {

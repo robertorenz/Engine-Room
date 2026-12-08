@@ -1,4 +1,4 @@
-// PCE Maker - local server
+// Engine Room - local server
 //   serves the editor (app/), stores projects (projects/), launches an emulator,
 //   and can rebuild the engine with cc65.
 //   node server.mjs   ->  http://localhost:8642
@@ -156,6 +156,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', async () => {
   const cfg = await loadConfig();
-  console.log(`PCE Maker running at http://localhost:${PORT}`);
+  console.log(`Engine Room running at http://localhost:${PORT}`);
   console.log(`Emulator: ${cfg.emulator?.path || '(not set - configure in Settings)'}`);
 });

@@ -1,4 +1,4 @@
-// PCE Maker - built-in sample project 3: "Rotor Rescue", a side-scrolling helicopter rescue game.
+// Engine Room - built-in sample project 3: "Rotor Rescue", a side-scrolling helicopter rescue game.
 // Fly out from the base, land near the prisoner camps so the prisoners run aboard (8 seats),
 // bring them back to the helipad, and dodge the tanks' flak and the homing drones.
 // Shows: the Helicopter movement, ground-chasing objects, an invisible "beacon" object with a

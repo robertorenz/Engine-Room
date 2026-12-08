@@ -1,4 +1,4 @@
-// PCE Maker launcher: starts the local editor server (node server.mjs), opens the browser,
+// Engine Room launcher: starts the local editor server (node server.mjs), opens the browser,
 // and stays in the system tray. Quit from the tray icon stops the server.
 // Build: run\build-launcher.cmd  (uses the C# compiler that ships with Windows / .NET Framework 4)
 using System;
@@ -10,8 +10,8 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("PCE Maker")]
-[assembly: System.Reflection.AssemblyProduct("PCE Maker")]
+[assembly: System.Reflection.AssemblyTitle("Engine Room")]
+[assembly: System.Reflection.AssemblyProduct("Engine Room")]
 [assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
 
 static class Launcher
@@ -28,15 +28,15 @@ static class Launcher
     {
         Application.EnableVisualStyles();
         bool created;
-        using (var mutex = new Mutex(true, "PCEMaker.Launcher", out created))
+        using (var mutex = new Mutex(true, "EngineRoom.Launcher", out created))
         {
             if (!created || PortOpen()) { OpenBrowser(); return; }   // already running
 
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             root = FindRoot(exeDir);
-            if (root == null) { Fail("Could not find server.mjs.\n\nKeep PCEMaker.exe in the \"run\" folder inside the PCE Maker folder."); return; }
+            if (root == null) { Fail("Could not find server.mjs.\n\nKeep EngineRoom.exe in the \"run\" folder inside the Engine Room folder."); return; }
             string node = FindNode();
-            if (node == null) { Fail("Node.js was not found.\n\nInstall Node.js 18 or newer from https://nodejs.org and start PCE Maker again."); return; }
+            if (node == null) { Fail("Node.js was not found.\n\nInstall Node.js 18 or newer from https://nodejs.org and start Engine Room again."); return; }
 
             logPath = Path.Combine(exeDir, "server.log");
             try { log = new StreamWriter(logPath, false) { AutoFlush = true }; } catch { log = null; }
@@ -71,12 +71,12 @@ static class Launcher
             server.Exited += (s, e) =>
             {
                 if (tray == null) return;
-                tray.ShowBalloonTip(4000, "PCE Maker", "The editor server stopped. See server.log.", ToolTipIcon.Warning);
+                tray.ShowBalloonTip(4000, "Engine Room", "The editor server stopped. See server.log.", ToolTipIcon.Warning);
                 Thread.Sleep(4000);
                 Application.Exit();
             };
             OpenBrowser();
-            tray.ShowBalloonTip(3000, "PCE Maker is running", "The editor opened in your browser. Use this tray icon to reopen it or quit.", ToolTipIcon.Info);
+            tray.ShowBalloonTip(3000, "Engine Room is running", "The editor opened in your browser. Use this tray icon to reopen it or quit.", ToolTipIcon.Info);
             Application.Run();
             Stop();
         }
@@ -90,11 +90,11 @@ static class Launcher
         menu.Items.Add("Open built ROMs folder", null, (s, e) => OpenPath(Path.Combine(root, "build")));
         menu.Items.Add("Show server log", null, (s, e) => OpenPath(logPath));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Quit PCE Maker", null, (s, e) => { tray.Visible = false; Application.Exit(); });
+        menu.Items.Add("Quit Engine Room", null, (s, e) => { tray.Visible = false; Application.Exit(); });
         tray = new NotifyIcon
         {
             Icon = MakeIcon(),
-            Text = "PCE Maker - " + Url,
+            Text = "Engine Room - " + Url,
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -163,7 +163,7 @@ static class Launcher
         catch { }
     }
 
-    static void Fail(string msg) { MessageBox.Show(msg, "PCE Maker", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+    static void Fail(string msg) { MessageBox.Show(msg, "Engine Room", MessageBoxButtons.OK, MessageBoxIcon.Error); }
 
     // teal rounded square with "PCE", drawn at runtime (no .ico file needed)
     static Icon MakeIcon()

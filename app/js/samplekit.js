@@ -1,4 +1,4 @@
-// PCE Maker - helpers for building the sample projects in code: pixel art, tiles,
+// Engine Room - helpers for building the sample projects in code: pixel art, tiles,
 // a 5x7 font, a seeded random generator and note sequences for the tracker.
 import { newTile, newImage } from './model.js';
 import { hexToVce } from './rombuilder.js';
