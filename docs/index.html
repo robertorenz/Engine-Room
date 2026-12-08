@@ -29,6 +29,11 @@ nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
 .brand:hover { text-decoration: none; }
 .logo { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--sky)); display: grid; place-items: center; color: var(--accent-ink); font: 800 11px var(--mono); }
 nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+.nav-cta { padding: 8px 16px; font-size: 14px; }
+.band { text-align: center; padding: 72px 0; background: radial-gradient(700px 300px at 50% 0%, rgba(20,184,166,.18), transparent 70%); }
+.band h2 { margin-bottom: 8px; }
+.band p { color: var(--muted); margin: 0 0 26px; font-size: 17px; }
+.btn.big { padding: 16px 30px; font-size: 17px; }
 nav .links a { color: var(--muted); }
 nav .links a:hover { color: var(--text); text-decoration: none; }
 
@@ -126,6 +131,7 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
   .hero .wrap, .g2, .g3 { grid-template-columns: 1fr; }
   h1 { font-size: 40px; }
   nav .links { display: none; }
+  .nav-cta { margin-left: auto; }
 }
 </style>
 </head>
@@ -139,9 +145,9 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
       <a href="#how">How it works</a>
       <a href="#samples">Samples</a>
       <a href="#start">Get started</a>
-      <a href="editor/">Editor</a>
       <a href="https://github.com/robertorenz/Engine-Room">GitHub</a>
     </div>
+    <a class="btn primary nav-cta" href="editor/">▶ Launch editor</a>
   </div>
 </nav>
 
@@ -294,6 +300,14 @@ node tools/build-rom.mjs projects/MyGame.pcem.json out.pce</pre>
       </div>
     </div>
     <p class="meta" style="margin-top:20px">Requires Node.js 18+ and a PC Engine emulator. cc65 is needed only if you change the engine's assembly source.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Ready to make a game?</h2>
+    <p>The full editor runs in your browser. Nothing to install.</p>
+    <a class="btn primary big" href="editor/">▶ Open the editor</a>
   </div>
 </section>
 
