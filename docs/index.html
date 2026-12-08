@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine Room · a game maker for the PC Engine / TurboGrafx-16</title>
+<meta name="description" content="Engine Room is a visual game maker for the NEC PC Engine / TurboGrafx-16. Draw tiles and sprites, write events, and build a real HuCard ROM in one click.">
+<style>
+:root {
+  --bg: #0b1220; --bg2: #0e172a; --panel: #111b2e; --panel2: #16233b; --border: #23324d;
+  --text: #e6ebf2; --muted: #8c9ab0; --accent: #14b8a6; --accent-ink: #042f2e;
+  --sky: #38bdf8; --warn: #f59e0b; --danger: #ef4444; --ok: #22c55e;
+  --radius: 10px;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); }
+a { color: var(--sky); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--mono); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 10; background: rgba(11,18,32,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); letter-spacing: .2px; }
+.brand:hover { text-decoration: none; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--sky)); display: grid; place-items: center; color: var(--accent-ink); font: 800 11px var(--mono); }
+nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+nav .links a { color: var(--muted); }
+nav .links a:hover { color: var(--text); text-decoration: none; }
+
+/* hero */
+.hero { padding: 88px 0 64px; background: radial-gradient(900px 420px at 80% -10%, rgba(20,184,166,.16), transparent 60%), radial-gradient(700px 380px at 0% 10%, rgba(56,189,248,.10), transparent 60%); }
+.hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); background: rgba(20,184,166,.1); border: 1px solid rgba(20,184,166,.3); padding: 4px 10px; border-radius: 999px; }
+h1 { font-size: 52px; line-height: 1.08; margin: 18px 0 18px; letter-spacing: -1px; }
+h1 span { background: linear-gradient(90deg, var(--accent), var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 19px; color: var(--muted); max-width: 540px; margin: 0 0 30px; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 8px; font-weight: 600; font-size: 15px; border: 1px solid var(--border); color: var(--text); background: var(--panel); cursor: pointer; }
+.btn:hover { text-decoration: none; border-color: #34496d; background: var(--panel2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { background: #2dd4bf; }
+.meta { margin-top: 22px; font-size: 13px; color: var(--muted); }
+
+/* editor mock */
+.mock { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 30px 70px rgba(0,0,0,.45); overflow: hidden; }
+.mock .bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.mock .bar i { width: 10px; height: 10px; border-radius: 50%; background: #2a3a58; }
+.mock .bar .tabs { display: flex; gap: 4px; margin-left: 12px; font-size: 11px; }
+.mock .bar .tabs b { font-weight: 500; padding: 3px 8px; border-radius: 5px; color: var(--muted); }
+.mock .bar .tabs b.on { background: rgba(20,184,166,.15); color: var(--accent); }
+.mock .bar .run { margin-left: auto; font-size: 11px; font-weight: 600; background: var(--accent); color: var(--accent-ink); padding: 3px 9px; border-radius: 5px; }
+.events { padding: 14px; font: 12.5px/1.5 var(--mono); }
+.ev { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 8px; background: var(--bg2); }
+.ev .n { color: var(--muted); }
+.ev .if { color: var(--sky); }
+.ev .then { color: var(--ok); }
+.ev .c { grid-column: 1 / -1; color: var(--muted); font-style: italic; border: 0; background: none; padding: 0; }
+.screen { margin: 4px 14px 14px; height: 120px; border-radius: 7px; border: 1px solid var(--border); background: linear-gradient(#0d2a4a, #123a5c 70%, #1b4d3a 70%); position: relative; overflow: hidden; }
+.screen .tile { position: absolute; bottom: 0; height: 30%; width: 100%; background: repeating-linear-gradient(90deg, #2c6b44 0 16px, #245a39 16px 32px); }
+.screen .plat { position: absolute; height: 10px; background: #8a5a2b; border-top: 3px solid #3ea865; }
+.screen .coin { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 8px rgba(245,158,11,.7); animation: bob 1.6s ease-in-out infinite; }
+.screen .hero-sp { position: absolute; left: 22%; bottom: 30%; width: 14px; height: 18px; background: var(--danger); border-radius: 3px 3px 1px 1px; animation: hop 2.4s ease-in-out infinite; }
+.screen .hud { position: absolute; top: 6px; left: 8px; font: 700 10px var(--mono); color: #fff; letter-spacing: 1px; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+@keyframes hop { 0%,60%,100% { transform: translate(0,0); } 30% { transform: translate(34px,-34px); } }
+
+/* sections */
+section { padding: 80px 0; }
+section.alt { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+h2 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 10px; }
+.sub { color: var(--muted); margin: 0 0 40px; max-width: 680px; font-size: 17px; }
+.grid { display: grid; gap: 18px; }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+.card h3 { margin: 12px 0 6px; font-size: 17px; }
+.card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.ico { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; background: rgba(20,184,166,.12); color: var(--accent); }
+.ico svg { width: 20px; height: 20px; }
+
+/* steps */
+.steps { counter-reset: s; }
+.step { position: relative; padding-left: 58px; }
+.step::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(20,184,166,.45); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+.step h3 { margin: 6px 0 4px; font-size: 17px; }
+.step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* samples */
+.sample { overflow: hidden; padding: 0; }
+.sample .art { height: 130px; position: relative; border-bottom: 1px solid var(--border); }
+.sample .body { padding: 20px 22px 22px; }
+.sample .tag { font: 600 11px var(--mono); color: var(--accent); background: rgba(20,184,166,.1); padding: 2px 8px; border-radius: 4px; }
+.art.coin { background: linear-gradient(#0f2f52, #174a72 65%, #2c6b44 65%); }
+.art.fuse { background: #1a2238; background-image: linear-gradient(#2a3656 2px, transparent 2px), linear-gradient(90deg, #2a3656 2px, transparent 2px); background-size: 22px 22px; }
+.art.rotor { background: linear-gradient(#152a45, #24476b 75%, #6b5530 75%); }
+.art .dot { position: absolute; border-radius: 50%; }
+
+/* tables / code */
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+pre { background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; overflow-x: auto; font-size: 13.5px; color: #cfe1f5; margin: 0; }
+pre .cm { color: #5d6f8c; }
+.copyrow { position: relative; }
+.copy { position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px 10px; }
+
+/* footer */
+footer { padding: 40px 0; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+/* modal */
+.modal-bg { position: fixed; inset: 0; background: rgba(3,7,15,.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; max-width: 420px; width: 100%; padding: 24px; box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+.modal h3 { margin: 0 0 8px; }
+.modal p { margin: 0 0 20px; color: var(--muted); }
+.modal .actions { display: flex; justify-content: flex-end; }
+
+@media (max-width: 900px) {
+  .hero .wrap, .g2, .g3 { grid-template-columns: 1fr; }
+  h1 { font-size: 40px; }
+  nav .links { display: none; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="logo">PCE</span> Engine Room</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#samples">Samples</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/robertorenz/Engine-Room">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">PC Engine · TurboGrafx-16</span>
+      <h1>Make real <span>HuCard games</span> without writing assembly.</h1>
+      <p class="lead">Engine Room is a visual game maker for NEC's 16-bit console. You draw tiles and sprites, give objects ready-made movements, lay out scenes, and write the logic as events. One click builds a <code>.pce</code> ROM that runs in any emulator or on real hardware.</p>
+      <div class="cta">
+        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn" href="https://github.com/robertorenz/Engine-Room">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          View on GitHub
+        </a>
+      </div>
+      <div class="meta">Free and open source · Node.js 18+ · Windows launcher included</div>
+    </div>
+
+    <div class="mock" aria-hidden="true">
+      <div class="bar"><i></i><i></i><i></i>
+        <div class="tabs"><b>Storyboard</b><b>Scene</b><b class="on">Events</b><b>Sprites</b><b>Music</b></div>
+        <span class="run">▶ Build &amp; Run</span>
+      </div>
+      <div class="screen">
+        <div class="hud">SCORE 00120 · ♥3</div>
+        <div class="plat" style="left:44%;bottom:56%;width:22%"></div>
+        <div class="plat" style="left:72%;bottom:40%;width:18%"></div>
+        <div class="coin" style="left:50%;bottom:68%"></div>
+        <div class="coin" style="left:58%;bottom:68%;animation-delay:.3s"></div>
+        <div class="coin" style="left:79%;bottom:52%;animation-delay:.6s"></div>
+        <div class="hero-sp"></div>
+        <div class="tile"></div>
+      </div>
+      <div class="events">
+        <div class="ev"><span class="n">1</span><span class="if">Player ⇄ Coin</span><span class="then">Destroy Coin<br>Add 10 to Score<br>Play sound "ding"</span></div>
+        <div class="ev"><span class="n">2</span><span class="if">Player touches tile: hazard</span><span class="then">Subtract 1 from Lives<br>Restart scene</span></div>
+        <div class="ev"><span class="n">3</span><span class="if">Button I pressed</span><span class="then">Create Bullet at Player</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2>A complete studio for one console</h2>
+    <p class="sub">Every editor you need to make a game, all in the browser, with no build step and no assembler to install.</p>
+    <div class="grid g3">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg></div>
+        <h3>Event editor</h3><p>IF conditions THEN actions: collisions, buttons, timers, counters, tile flags. Instance selection works like Multimedia Fusion.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+        <h3>Scene editor</h3><p>Paint 8×8 tiles with pencil, rectangle and flood fill, place object instances, and preview screen-size guides on maps up to 64×64.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div>
+        <h3>Sprites &amp; tiles</h3><p>16×16 and 32×32 pixel editor with flip, rotate, shift and PNG import matched to the palette. Tiles carry solid, platform, hazard and goal flags.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+        <h3>Ready-made movements</h3><p>Platform, eight directions, helicopter, bouncing ball, patrols, chase and bullet, each with speed, gravity and collision options.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>Music tracker</h3><p>Five channels, patterns of up to 128 rows, drawn wavetable instruments with envelopes and pitch sweep, and in-browser playback that matches the engine.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <h3>Palettes &amp; sound</h3><p>16 background and 16 sprite palettes from the PC Engine's 512 colours, plus PSG sound effects with presets and live preview.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="alt">
+  <div class="wrap">
+    <h2>From idea to ROM in milliseconds</h2>
+    <p class="sub">The runtime engine is fixed and data driven. The editor writes your game as tables, and the ROM is assembled in JavaScript, so you never touch an assembler.</p>
+    <div class="grid g2" style="gap:40px;align-items:start">
+      <div class="grid steps" style="gap:26px">
+        <div class="step"><h3>Design</h3><p>Draw graphics, define objects and lay out scenes on the storyboard.</p></div>
+        <div class="step"><h3>Program with events</h3><p>Describe what happens with conditions and actions. Live validation flags mistakes as you type.</p></div>
+        <div class="step"><h3>Build &amp; Run</h3><p>Press Ctrl+B. The builder links your data with the prebuilt HuC6280 engine and launches your emulator.</p></div>
+        <div class="step"><h3>Play anywhere</h3><p>The <code>.pce</code> runs in Mednafen, Geargrafx, RetroArch, Ootake or BizHawk, or on real hardware via a flash cart.</p></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Engine limit</th><th>v0.1</th></tr></thead>
+          <tbody>
+            <tr><td>Objects on screen</td><td>32 instances, 64 hardware sprites</td></tr>
+            <tr><td>Object types</td><td>64</td></tr>
+            <tr><td>Scenes</td><td>32, up to 64×64 tiles each</td></tr>
+            <tr><td>Tiles</td><td>256 (8×8, 16 colours)</td></tr>
+            <tr><td>Sprite graphics</td><td>242 cells of 16×16</td></tr>
+            <tr><td>Music</td><td>32 songs, 16 instruments, 5 channels</td></tr>
+            <tr><td>Sounds</td><td>32 PSG effects</td></tr>
+            <tr><td>ROM size</td><td>64 KB to 1 MB HuCard</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="samples">
+  <div class="wrap">
+    <h2>Three sample games to learn from</h2>
+    <p class="sub">Each sample is an ordinary project. Open it, read its events, and change anything.</p>
+    <div class="grid g3">
+      <div class="card sample">
+        <div class="art coin">
+          <div class="plat" style="position:absolute;left:30%;bottom:52%;width:30%;height:9px;background:#8a5a2b;border-top:3px solid #3ea865"></div>
+          <div class="dot" style="left:36%;bottom:64%;width:10px;height:10px;background:var(--warn)"></div>
+          <div class="dot" style="left:46%;bottom:64%;width:10px;height:10px;background:var(--warn)"></div>
+          <div style="position:absolute;left:14%;bottom:35%;width:14px;height:18px;background:var(--danger);border-radius:3px"></div>
+        </div>
+        <div class="body"><span class="tag">coin</span><h3>Coin Quest</h3><p>A two-level platformer with scrolling, shooting, coins, lives and music.</p></div>
+      </div>
+      <div class="card sample">
+        <div class="art fuse">
+          <div class="dot" style="left:42%;top:38%;width:18px;height:18px;background:#0b0f19;border:2px solid var(--warn)"></div>
+          <div style="position:absolute;left:20%;top:44%;width:60%;height:6px;background:var(--warn);opacity:.7"></div>
+          <div style="position:absolute;left:48%;top:16%;width:6px;height:70%;background:var(--warn);opacity:.7"></div>
+        </div>
+        <div class="body"><span class="tag">fuse</span><h3>Fuse Runner</h3><p>A maze game with bombs, breakable walls, four-way flames, chain reactions and wandering enemies.</p></div>
+      </div>
+      <div class="card sample">
+        <div class="art rotor">
+          <div style="position:absolute;left:38%;top:30%;width:40px;height:14px;background:var(--sky);border-radius:7px"></div>
+          <div style="position:absolute;left:30%;top:24%;width:60px;height:3px;background:#cfe1f5"></div>
+          <div style="position:absolute;left:68%;bottom:25%;width:30px;height:12px;background:#4b5d3a;border-radius:2px"></div>
+        </div>
+        <div class="body"><span class="tag">rotor</span><h3>Rotor Rescue</h3><p>Fly a helicopter, land to pick up prisoners, dodge tanks and homing drones, and unload on the helipad.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start" class="alt">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">On Windows, double-click <code>run\EngineRoom.exe</code>. It starts the editor, opens your browser, and adds a tray icon. Or use a terminal:</p>
+    <div class="grid g2">
+      <div class="copyrow">
+        <pre id="cmd1"><span class="cm"># clone and run the editor</span>
+git clone https://github.com/robertorenz/Engine-Room.git
+cd Engine-Room
+npm start
+<span class="cm"># open http://localhost:8642</span></pre>
+        <button class="btn copy" data-copy="cmd1">Copy</button>
+      </div>
+      <div class="copyrow">
+        <pre id="cmd2"><span class="cm"># build a ROM without the editor</span>
+node tools/build-rom.mjs --sample build/sample.pce
+node tools/build-rom.mjs --sample=fuse build/fuse.pce
+node tools/build-rom.mjs projects/MyGame.pcem.json out.pce</pre>
+        <button class="btn copy" data-copy="cmd2">Copy</button>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:20px">Requires Node.js 18+ and a PC Engine emulator. cc65 is needed only if you change the engine's assembly source.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Engine Room: a game maker for the PC Engine / TurboGrafx-16</span>
+    <a href="https://github.com/robertorenz/Engine-Room">github.com/robertorenz/Engine-Room</a>
+  </div>
+</footer>
+
+<div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <h3 id="modal-title">Copied</h3>
+    <p id="modal-text">The commands are on your clipboard.</p>
+    <div class="actions"><button class="btn primary" id="modal-ok">OK</button></div>
+  </div>
+</div>
+
+<script>
+const modal = document.getElementById('modal');
+function showModal(title, text) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').textContent = text;
+  modal.classList.add('open');
+  document.getElementById('modal-ok').focus();
+}
+document.getElementById('modal-ok').onclick = () => modal.classList.remove('open');
+modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('open'); });
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const text = document.getElementById(b.dataset.copy).innerText;
+  try { await navigator.clipboard.writeText(text); showModal('Copied', 'The commands are on your clipboard.'); }
+  catch { showModal('Copy failed', 'Your browser blocked clipboard access. Select the text and copy it by hand.'); }
+});
+</script>
+</body>
+</html>
